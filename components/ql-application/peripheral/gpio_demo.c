@@ -67,7 +67,7 @@ static void ql_gpio_demo_thread(void *param)
     ql_LvlMode  gpio_lvl;
 
     /* init demo gpio array */
-    ql_pin_set_func(PIN_MOTOR_OUT, 0);  
+   // ql_pin_set_func(PIN_MOTOR_OUT, 0);  
     ql_pin_set_func(QL_TEST1_PIN_GPIO0, QL_TEST1_PIN_GPIO0_FUNC_GPIO);      // TEST1_PIN set GPIO0
     ql_pin_set_func(QL_TEST1_PIN_GPIO1, QL_TEST1_PIN_GPIO1_FUNC_GPIO);      // TEST1_PIN set GPIO1
 
