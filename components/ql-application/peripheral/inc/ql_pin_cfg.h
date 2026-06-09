@@ -142,7 +142,13 @@ extern "C" {
 #define QL_PIN_SDMMC_MODE_FUNC_GPIO 0
 
 //for gpio/gpio_int demo
-#define PIN_MOTOR_OUT                       QUEC_PIN_DNAME_GPIO_21
+#define PIN_MOTOR_OUT                       QUEC_PIN_DNAME_CAMERA_REF_CLK
+#define GPIO_MOTOR_OUT_NUM                  GPIO_20
+#define PIN_LOW_LEVEL                       QUEC_PIN_DNAME_AP_JTAG_TDI
+#define GPIO_LOW_LEVEL_NUM                  GPIO_11
+#define PIN_IGN_ON                          QUEC_PIN_DNAME_GPIO_8
+#define GPIO_IGN_ON_NUM                     GPIO_8
+
 #define QL_TEST1_PIN_GPIO0                  QUEC_PIN_DNAME_GPIO_0
 #define QL_TEST1_PIN_GPIO0_FUNC_GPIO        0
 #define QL_TEST1_PIN_GPIO0_FUNC_FLASH1_CLK  1
@@ -155,7 +161,7 @@ extern "C" {
 #define QL_TEST2_PIN_GPIO0_FUNC_LCD_SIO     0
 #define QL_TEST2_PIN_GPIO1                  QUEC_PIN_DNAME_SPI_LCD_SDC
 #define QL_TEST2_PIN_GPIO1_FUNC_GPIO        1
-#define QL_TEST2_PIN_GPIO1_FUNC_LCD_SDC     0
+#define QL_TEST2_PIN_GPIO1_FUNC_LCD_SDC     0 
 
 //for rs485 demo
 #define QL_RS485_PIN_GPIO                   QUEC_PIN_DNAME_SDMMC1_DATA_1

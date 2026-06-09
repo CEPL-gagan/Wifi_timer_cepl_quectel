@@ -20,7 +20,7 @@
 /**
  * Specify Project Main Name for Quectel
  */
-#define CONFIG_QL_PROJECT_DEF_EC020U
+#define CONFIG_QL_PROJECT_DEF_EC200U
 
 /**
  * Specify Project Sub Name for Quectel

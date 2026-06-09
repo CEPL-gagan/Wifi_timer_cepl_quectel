@@ -4,6 +4,7 @@ _build
 xml
 man
 /out/
+target/
 /.vscode/
 
 # top files to ignore
