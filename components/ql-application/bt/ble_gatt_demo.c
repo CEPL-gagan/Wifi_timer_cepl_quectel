@@ -45,7 +45,7 @@ ql_task_t ble_demo_task = NULL;
 
 ql_bt_ble_local_name_s ble_name = 
 {
-    .name = "移远BT",
+    .name = "cepl_ble",
     .code_type = QL_BT_BLE_NAME_CODE_UTF8,
 };
 
@@ -136,14 +136,14 @@ ql_ble_gatt_state_e ql_ble_gatt_state = QL_BLE_GATT_IDLE;
 
 ql_blegatt_prime_service_s ql_ble_gatt_target_service = 
 {
-    .uuid = 0x180F,     //short uuid
-    //.uuid = 0x18FE,   //long uuid
+    .uuid = 0x180F,   //0x180F,     //short uuid
+    .uuid = 0x18FE,   //long uuid
 };
 
 ql_ble_gatt_chara_s ql_ble_gatt_characteristic[QL_BLE_CHARA_NUM_MAX] = 
 {
     {
-        .uuid = 0x2A19,  //
+        .uuid = 0x2A10,  //
     },
 };
 unsigned char ql_ble_gatt_uuid_l[QL_BLE_LONG_UUID_SIZE] = {0xf5,0x89,0x9b,0x5f,0x80,0x00,0x00,0x80,0x00,0x10,0x00,0x00,0xFE,0x18,0x00,0x00};
@@ -520,18 +520,35 @@ ql_errcode_bt_e ql_ble_gatt_demo_add_service()
     {
         .uuid_type = 1,
         .uuid_l = {0x00},
-        .uuid_s = 0x180F,
+        .uuid_s = 0x1823,
     };
     
-    ret = ql_ble_gatt_add_service(0x01, uuid, 1);
+    ret = ql_ble_gatt_add_service(0x01, uuid, 2);
     if (ret == QL_BT_SUCCESS)
     {
-        QL_BLE_GATT_LOG("sucess");
+        QL_BLE_GATT_LOG("sucessq %d",uuid.uuid_s);
     }
     else 
     {
         QL_BLE_GATT_LOG("error=%x", ret);
     }
+
+/*      ql_ble_gatt_uuid_s uuid1 = 
+    {
+        .uuid_type = 1,
+        .uuid_l = {0x00},
+        .uuid_s = 0x1617,
+    };
+    
+    ret = ql_ble_gatt_add_service(0x02, uuid1, 0);
+    if (ret == QL_BT_SUCCESS)
+    {
+        QL_BLE_GATT_LOG("sucessq %d",uuid1.uuid_s);
+    }
+    else 
+    {
+        QL_BLE_GATT_LOG("error=%x", ret);
+    }  */
 
     return ret;
 }
@@ -543,10 +560,10 @@ ql_errcode_bt_e ql_ble_gatt_demo_add_chara()
     {
         .uuid_type = 1,
         .uuid_l = {0x00},
-        .uuid_s = 0x2A19,
+        .uuid_s = 0x2A78,
     };
    
-    ret = ql_ble_gatt_add_chara(0x01, 0x01, QL_ATT_CHARA_PROP_READ | QL_ATT_CHARA_PROP_NOTIFY | QL_ATT_CHARA_PROP_INDICATE, uuid);
+    ret = ql_ble_gatt_add_chara(0x01, 0x01, QL_ATT_CHARA_PROP_READ | QL_ATT_CHARA_PROP_WWP|QL_ATT_CHARA_PROP_WRITE|QL_ATT_CHARA_PROP_NOTIFY| QL_ATT_CHARA_PROP_INDICATE, uuid);
     if (ret == QL_BT_SUCCESS)
     {
         QL_BLE_GATT_LOG("sucess");
@@ -566,7 +583,7 @@ ql_errcode_bt_e ql_ble_gatt_demo_add_chara_value()
     {
         .uuid_type = 1,
         .uuid_l = {0x00},
-        .uuid_s = 0x2A19,
+        .uuid_s = 0x2A78,
     };
 
     memset(ql_ble_gatt_chara_value, 0x00, sizeof(ql_ble_gatt_chara_value));
@@ -912,10 +929,12 @@ ql_errcode_bt_e ql_ble_gatt_server_handle_event()
                     if (ql_ble_gatt_sys_service == QL_RESERVED_SERVICE_DEL)
                     {
                         ble_server_hanle = QL_GATT_START_HANDLE_WITHOUT_SYS;
+                        QL_BLE_GATT_LOG("WITHOUT SYS");
                     }
                     else 
                     {
-                        ble_server_hanle = QL_GATT_START_HANDLE_WITH_SYS;
+                        ble_server_hanle = QL_GATT_START_HANDLE_WITHOUT_SYS;
+                        QL_BLE_GATT_LOG("WITH SYS");
                     }
                     
                     

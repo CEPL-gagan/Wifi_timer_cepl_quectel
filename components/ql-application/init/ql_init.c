@@ -33,6 +33,8 @@ WHEN              WHO         WHAT, WHERE, WHY
 #include "ql_sim_demo.h"
 #include "power_demo.h"
 #include "ql_api_dev.h"
+#define QL_APP_FEATURE_BT
+#define QL_APP_FEATURE_BLE_GATT
 
 #ifdef QL_APP_FEATURE_USB
 #include "usb_demo.h"
@@ -103,7 +105,7 @@ WHEN              WHO         WHAT, WHERE, WHY
 #endif
 #ifdef QL_APP_FEATURE_BLE_GATT
 #include "ble_gatt_demo.h"
-#include "ble_hid_demo.h"
+//#include "ble_hid_demo.h"
 #endif
 
 #endif
@@ -482,7 +484,7 @@ static void ql_init_demo_thread(void *param)
 #endif
 
 #ifdef QL_APP_FEATURE_BLE_GATT
-	//ql_ble_gatt_server_demo_init();
+	ql_ble_gatt_server_demo_init();
     //ql_ble_gatt_client_demo_init();
     //ql_ble_hid_demo_init();
 #endif
