@@ -35,6 +35,7 @@ WHEN              WHO         WHAT, WHERE, WHY
 #include "ql_api_dev.h"
 #define QL_APP_FEATURE_BT
 #define QL_APP_FEATURE_BLE_GATT
+#define QL_APP_FEATURE_MQTT
 
 #ifdef QL_APP_FEATURE_USB
 #include "usb_demo.h"
@@ -521,7 +522,7 @@ static void ql_init_demo_thread(void *param)
 #endif
 
 #ifdef QL_APP_FEATURE_MQTT
-	//ql_mqtt_app_init();
+	ql_mqtt_app_init();
 #endif
 #ifdef QL_APP_FEATURE_SSL
 	//ql_ssl_app_init();

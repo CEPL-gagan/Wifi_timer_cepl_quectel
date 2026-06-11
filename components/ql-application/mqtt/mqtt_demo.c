@@ -44,7 +44,7 @@ static ql_task_t mqtt_task = NULL;
 #define MQTT_CLIENT_ONENET_DEVICENAME            "test_led"
 #define MQTT_CLIENT_ONENET_VERSION               "2018-10-31"
 
-#define USE_CRT_BUFFER 0
+#define USE_CRT_BUFFER 1
 
 #define MQTT_CLIENT_QUECTEL_URL                  "mqtt://220.180.239.212:8306"
 #define MQTT_CLIENT_ONENET_URL                   "mqtt://mqtts.heclouds.com:1883" //onenet 的ip地址
@@ -207,7 +207,7 @@ static void mqtt_app_thread(void * arg)
 	uint16_t sim_cid;
     struct mqtt_connect_client_info_t  client_info = {0};
     char *token = NULL;
-    int is_user_onenet = 1;
+    int is_user_onenet = 0;
 	ql_rtos_semaphore_create(&mqtt_semp, 0);
 	ql_rtos_task_sleep_s(10);
 
