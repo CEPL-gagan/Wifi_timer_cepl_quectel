@@ -39,18 +39,15 @@ static ql_task_t mqtt_task = NULL;
 #define MQTT_CLIENT_PASS            ""
 
 
-#define MQTT_CLIENT_ONENET_PRODUCTID             "417661"
-#define MQTT_CLIENT_ONENET_ACCESSKEY             "aggblpDBWoKg2CGdbxp/CVKt9xXWcV162hJ1+Bhzvw4="
-#define MQTT_CLIENT_ONENET_DEVICENAME            "test_led"
-#define MQTT_CLIENT_ONENET_VERSION               "2018-10-31"
+
 
 #define USE_CRT_BUFFER 1
 
-#define MQTT_CLIENT_QUECTEL_URL                  "mqtt://220.180.239.212:8306"
+#define MQTT_CLIENT_QUECTEL_URL                  "mqtts://a2m8ky56zyffbc-ats.iot.ap-south-1.amazonaws.com"
 #define MQTT_CLIENT_ONENET_URL                   "mqtt://mqtts.heclouds.com:1883" //onenet 的ip地址
 
 #if USE_CRT_BUFFER
-#define MQTT_CLIENT_QUECTEL_SSL_URL              "mqtts://112.31.84.164:8308"
+#define MQTT_CLIENT_QUECTEL_SSL_URL              "mqtts://a2m8ky56zyffbc-ats.iot.ap-south-1.amazonaws.com"
 #else
 #define MQTT_CLIENT_QUECTEL_SSL_URL              "mqtts://220.180.239.212:8307"
 #endif
@@ -65,100 +62,74 @@ static ql_sem_t  mqtt_semp;
 static int  mqtt_connected = 0;
 
 #if USE_CRT_BUFFER
-char *root_ca_crt_buffer= "-----BEGIN CERTIFICATE-----\r\n\
-MIIEhDCCAuwCCQDuE1BpeAeMwzANBgkqhkiG9w0BAQsFADCBgjELMAkGA1UEBhMC\r\n\
-Q04xCzAJBgNVBAgMAkFIMQswCQYDVQQHDAJIRjEQMA4GA1UECgwHUVVFQ1RFTDEL\r\n\
-MAkGA1UECwwCU1QxFjAUBgNVBAMMDTExMi4zMS44NC4xNjQxIjAgBgkqhkiG9w0B\r\n\
-CQEWE2VkZGllLnpoYW5nQHF1ZWN0ZWwwIBcNMjIwMTI1MDcyMzI3WhgPMjEyMjAx\r\n\
-MDEwNzIzMjdaMIGCMQswCQYDVQQGEwJDTjELMAkGA1UECAwCQUgxCzAJBgNVBAcM\r\n\
-AkhGMRAwDgYDVQQKDAdRVUVDVEVMMQswCQYDVQQLDAJTVDEWMBQGA1UEAwwNMTEy\r\n\
-LjMxLjg0LjE2NDEiMCAGCSqGSIb3DQEJARYTZWRkaWUuemhhbmdAcXVlY3RlbDCC\r\n\
-AaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAMt3cjY0eLEDqv8Y7FomA+7N\r\n\
-G5ztAbR7+P/WxjPlodqRDZ5HQORkfAr44gAZcWsKoo4DHTInwr9JBbBnETBMnL8+\r\n\
-13h1PRp5CfwXKFvjppWYvBZfeTwhWQYbSMKINoS+d1Zl11jg/+ZbSd7Fi0bYq8ip\r\n\
-Hbt30H+NANQZP1XQdsCf5/kvn+vXiP4EgJc56JQ9L6ALIF2Q6F3G/PTaYItg463N\r\n\
-lv/S+eRi1VMDSs8Qc+DTlVwlgZZJdSlC8Yjr5pVqoyXm8ENKfSTrdhrLiKSWJTz9\r\n\
-JUr04E7SJ+CoBAnLYNPHR2y0CFS/15aCa1JbK27ZJ/0cvBvzpWdkcgrDtKIcxNYM\r\n\
-9QFPpehb1N4pgqi0NPhCkc/BasfmXUaTwM4ghhi4tQRptKMdTN/kdyC+V5a8Hyhb\r\n\
-Nvw5qeJlLJKpgZ9X3HQzuKstKMkxLNuDIzK9TvO7zLowr+0BetUdllq+fDjXQM0M\r\n\
-+9P3Xv2VmDwGRkmZ0IjYpDjm+qqGTFVLzzVwEqVD6wIDAQABMA0GCSqGSIb3DQEB\r\n\
-CwUAA4IBgQAuNVwkBhd5nyWMmV/ESNxy59Sz+5FcesGclKjs4YocgcKbLD2bS+LN\r\n\
-lKk6zenES7Cq6+l3NMAxxh/QhgHUCThAfREzfPXbmiicrUfaudN4YFivpoFwKIAs\r\n\
-NczsL9S3FPbzAB4nLDATacc2BK0//aKMOU2t3KLNNomKbzlR+EW3wd0F1GoZ9SY6\r\n\
-sCQeLa8Wp1KarOmbvgoFL/DAiTSqjjsU/Lq24dOCCctmG+qXRZxQa4npHD4xJwQJ\r\n\
-qzA0JLu4n+DgoJftm1KpvB0wuzTn6M9+wnk5rv/fGc2t4Zra8B4prEReZZVfy65d\r\n\
-cb8pBdb20Yrmznj+6DR50X/o/8Qzoyj9XpxtjwF23ql0XPYCI7kB03Ms9euP0btc\r\n\
-HFacHapm0qBKx+vWy0V2Qf482OWSbewqaRbud44sErNoKqpqm02yN8PpsCywpFUj\r\n\
-UC5G5DzxzYspMzQv/yidti0scMSKFObseZmNGlRYymCWhXnxmoCFjLpw5RnJSB2+\r\n\
-cZ/1KFFHHZI=\r\n\
+char *root_ca_crt_buffer=" -----BEGIN CERTIFICATE-----\r\n\
+MIIDQTCCAimgAwIBAgITBmyfz5m/jAo54vB4ikPmljZbyjANBgkqhkiG9w0BAQsF\r\n\
+ADA5MQswCQYDVQQGEwJVUzEPMA0GA1UEChMGQW1hem9uMRkwFwYDVQQDExBBbWF6\r\n\
+b24gUm9vdCBDQSAxMB4XDTE1MDUyNjAwMDAwMFoXDTM4MDExNzAwMDAwMFowOTEL\r\n\
+MAkGA1UEBhMCVVMxDzANBgNVBAoTBkFtYXpvbjEZMBcGA1UEAxMQQW1hem9uIFJv\r\n\
+b3QgQ0EgMTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALJ4gHHKeNXj\r\n\
+ca9HgFB0fW7Y14h29Jlo91ghYPl0hAEvrAIthtOgQ3pOsqTQNroBvo3bSMgHFzZM\r\n\
+9O6II8c+6zf1tRn4SWiw3te5djgdYZ6k/oI2peVKVuRF4fn9tBb6dNqcmzU5L/qw\r\n\
+IFAGbHrQgLKm+a/sRxmPUDgH3KKHOVj4utWp+UhnMJbulHheb4mjUcAwhmahRWa6\r\n\
+VOujw5H5SNz/0egwLX0tdHA114gk957EWW67c4cX8jJGKLhD+rcdqsq08p8kDi1L\r\n\
+93FcXmn/6pUCyziKrlA4b9v7LWIbxcceVOF34GfID5yHI9Y/QCB/IIDEgEw+OyQm\r\n\
+jgSubJrIqg0CAwEAAaNCMEAwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMC\r\n\
+AYYwHQYDVR0OBBYEFIQYzIU07LwMlJQuCFmcx7IQTgoIMA0GCSqGSIb3DQEBCwUA\r\n\
+A4IBAQCY8jdaQZChGsV2USggNiMOruYou6r4lK5IpDB/G/wkjUu0yKGX9rbxenDI\r\n\
+U5PMCCjjmCXPI6T53iHTfIUJrU6adTrCC2qJeHZERxhlbI1Bjjt/msv0tadQ1wUs\r\n\
+N+gDS63pYaACbvXy8MWy7Vu33PqUXHeeE6V/Uq2V8viTO96LXFvKWlJbYK8U90vv\r\n\
+o/ufQJVtMVT8QtPHRh8jrdkPSHCa2XV4cdFyQzR1bldZwgJcJmApzyMZFo6IQ6XU\r\n\
+5MsI+yMRQ+hDKXJioaldXgjUkK642M4UwtBV8ob2xJNDd2ZhwLnoQdeXeGADbkpy\r\n\
+rqXRfboQnoZsG4q5WTP468SQvvG5\r\n\
 -----END CERTIFICATE-----";
 
 char *client_crt_buffer= "-----BEGIN CERTIFICATE-----\r\n\
-MIIEhDCCAuwCCQDuE1BpeAeMwzANBgkqhkiG9w0BAQsFADCBgjELMAkGA1UEBhMC\r\n\
-Q04xCzAJBgNVBAgMAkFIMQswCQYDVQQHDAJIRjEQMA4GA1UECgwHUVVFQ1RFTDEL\r\n\
-MAkGA1UECwwCU1QxFjAUBgNVBAMMDTExMi4zMS44NC4xNjQxIjAgBgkqhkiG9w0B\r\n\
-CQEWE2VkZGllLnpoYW5nQHF1ZWN0ZWwwIBcNMjIwMTI1MDcyMzI3WhgPMjEyMjAx\r\n\
-MDEwNzIzMjdaMIGCMQswCQYDVQQGEwJDTjELMAkGA1UECAwCQUgxCzAJBgNVBAcM\r\n\
-AkhGMRAwDgYDVQQKDAdRVUVDVEVMMQswCQYDVQQLDAJTVDEWMBQGA1UEAwwNMTEy\r\n\
-LjMxLjg0LjE2NDEiMCAGCSqGSIb3DQEJARYTZWRkaWUuemhhbmdAcXVlY3RlbDCC\r\n\
-AaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAMt3cjY0eLEDqv8Y7FomA+7N\r\n\
-G5ztAbR7+P/WxjPlodqRDZ5HQORkfAr44gAZcWsKoo4DHTInwr9JBbBnETBMnL8+\r\n\
-13h1PRp5CfwXKFvjppWYvBZfeTwhWQYbSMKINoS+d1Zl11jg/+ZbSd7Fi0bYq8ip\r\n\
-Hbt30H+NANQZP1XQdsCf5/kvn+vXiP4EgJc56JQ9L6ALIF2Q6F3G/PTaYItg463N\r\n\
-lv/S+eRi1VMDSs8Qc+DTlVwlgZZJdSlC8Yjr5pVqoyXm8ENKfSTrdhrLiKSWJTz9\r\n\
-JUr04E7SJ+CoBAnLYNPHR2y0CFS/15aCa1JbK27ZJ/0cvBvzpWdkcgrDtKIcxNYM\r\n\
-9QFPpehb1N4pgqi0NPhCkc/BasfmXUaTwM4ghhi4tQRptKMdTN/kdyC+V5a8Hyhb\r\n\
-Nvw5qeJlLJKpgZ9X3HQzuKstKMkxLNuDIzK9TvO7zLowr+0BetUdllq+fDjXQM0M\r\n\
-+9P3Xv2VmDwGRkmZ0IjYpDjm+qqGTFVLzzVwEqVD6wIDAQABMA0GCSqGSIb3DQEB\r\n\
-CwUAA4IBgQAuNVwkBhd5nyWMmV/ESNxy59Sz+5FcesGclKjs4YocgcKbLD2bS+LN\r\n\
-lKk6zenES7Cq6+l3NMAxxh/QhgHUCThAfREzfPXbmiicrUfaudN4YFivpoFwKIAs\r\n\
-NczsL9S3FPbzAB4nLDATacc2BK0//aKMOU2t3KLNNomKbzlR+EW3wd0F1GoZ9SY6\r\n\
-sCQeLa8Wp1KarOmbvgoFL/DAiTSqjjsU/Lq24dOCCctmG+qXRZxQa4npHD4xJwQJ\r\n\
-qzA0JLu4n+DgoJftm1KpvB0wuzTn6M9+wnk5rv/fGc2t4Zra8B4prEReZZVfy65d\r\n\
-cb8pBdb20Yrmznj+6DR50X/o/8Qzoyj9XpxtjwF23ql0XPYCI7kB03Ms9euP0btc\r\n\
-HFacHapm0qBKx+vWy0V2Qf482OWSbewqaRbud44sErNoKqpqm02yN8PpsCywpFUj\r\n\
-UC5G5DzxzYspMzQv/yidti0scMSKFObseZmNGlRYymCWhXnxmoCFjLpw5RnJSB2+\r\n\
-cZ/1KFFHHZI=\r\n\
+MIIDWTCCAkGgAwIBAgIUdaPuaxWsmDyMyYaMa/rjU3iSTVAwDQYJKoZIhvcNAQEL\r\n\
+BQAwTTFLMEkGA1UECwxCQW1hem9uIFdlYiBTZXJ2aWNlcyBPPUFtYXpvbi5jb20g\r\n\
+SW5jLiBMPVNlYXR0bGUgU1Q9V2FzaGluZ3RvbiBDPVVTMB4XDTI2MDYxMTA3NDA1\r\n\
+MFoXDTQ5MTIzMTIzNTk1OVowHjEcMBoGA1UEAwwTQVdTIElvVCBDZXJ0aWZpY2F0\r\n\
+ZTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMAN6xarLdBGVPnBCzIu\r\n\
+NbEIZBLJnnvK93B73egvTnUuSDG4f8sFPH17qeUOBDw3K9Vrg21i/mMrdnNKxHHl\r\n\
+J1mokvq9cHcp9TEXuaUrD3jP2N2l16j4oUEGo985mFHr+v5nLC6e0/qfsSJ+onFM\r\n\
+2eMAcIxNdLPcXswMVbIwVQxwYypbo1mRw60DH4e1tigaEDYb81wVdZFgbLcVnDSU\r\n\
+dVIuNXuGQa/X0oxiZ4yorI7PPzBaHXmIL5cN73rNRGPEWWlHv4vLcEPToERO2K22\r\n\
+p6FoBtBrrBxm7brbLj1PLM2I8nWCzpUykJyQWHH82fNkVvfIdqH7M3YHdL+Wb7Ha\r\n\
+iPMCAwEAAaNgMF4wHwYDVR0jBBgwFoAUyIfpOQhsLgX8Lzs+VE11LEW4KCQwHQYD\r\n\
+VR0OBBYEFEH/u89oZvJYugQXQViDmxpkIjdpMAwGA1UdEwEB/wQCMAAwDgYDVR0P\r\n\
+AQH/BAQDAgeAMA0GCSqGSIb3DQEBCwUAA4IBAQBzEjlD2L9ShLShzYVGy99F/rXe\r\n\
+GeQKWcu0QPTBFPyTqLM2Y9LPr8YsGN+ZBCCLgUjlmr7lG7DcTr0vk8ban8dh3U5w\r\n\
+BU6gRJcBcDEPOgRwJ+hioxgXb0QBJuMiDu/NauQC+++SKfhC4H6AqMa0CoHSQhMn\r\n\
+CCANhlqYIE9so6TAAdFuonCcu5pkuoHZQL44QrpFAoL5TNUN5pi9BBD+fp9GNLCL\r\n\
+FubmP1/bBKneVE3ZYqy4+al3XvxOhn5HQIdYq3WjZ4gcboE53Yie+whc8fyTnqGT\r\n\
+CYF92w+HqhTCbe5vhrIVnzYPuwh8WKojC0/tbl1PZ2U/7f8/6qmxAKkBQENZ\r\n\
 -----END CERTIFICATE-----";
 
 char *client_key_buffer= "-----BEGIN RSA PRIVATE KEY-----\r\n\
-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\r\n\
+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\r\n\
 -----END RSA PRIVATE KEY-----";
 #endif
 
@@ -206,14 +177,14 @@ static void mqtt_app_thread(void * arg)
 	uint8_t nSim = 0;
 	uint16_t sim_cid;
     struct mqtt_connect_client_info_t  client_info = {0};
-    char *token = NULL;
+  /*   char *token = NULL; */
     int is_user_onenet = 0;
 	ql_rtos_semaphore_create(&mqtt_semp, 0);
 	ql_rtos_task_sleep_s(10);
 
-    char* client_id = (char*)malloc(256);
+/*     char* client_id = (char*)malloc(256);
     char* client_user = (char*)malloc(256);
-    char* client_pass = (char*)malloc(256);
+    char* client_pass = (char*)malloc(256); */
     
 	QL_MQTT_LOG("========== mqtt demo start ==========");
 	QL_MQTT_LOG("wait for network register done");
@@ -233,7 +204,7 @@ static void mqtt_app_thread(void * arg)
 	ql_set_data_call_asyn_mode(nSim, profile_idx, 0);
 
 	QL_MQTT_LOG("===start data call====");
-	ret=ql_start_data_call(nSim, profile_idx, QL_PDP_TYPE_IP, "uninet", NULL, NULL, 0); 
+	ret=ql_start_data_call(nSim, profile_idx, QL_PDP_TYPE_IP, "jionet", NULL, NULL, 0); 
 	QL_MQTT_LOG("===data call result:%d", ret);
 	if(ret != 0){
 		QL_MQTT_LOG("====data call failure!!!!=====");
@@ -260,7 +231,7 @@ static void mqtt_app_thread(void * arg)
 	QL_MQTT_LOG("info.v4.addr.sec_dns: %s\r\n", ip4_addr_str);
 
 	
-	while(run_num <= 100)
+	while(run_num <= 5)
 	{	
         int test_num = 0;
         int case_id = 0;
@@ -286,70 +257,24 @@ static void mqtt_app_thread(void * arg)
 
 		QL_MQTT_LOG("mqtt_cli:%d", mqtt_cli);
 
-        if(is_user_onenet == 1)
-        {
-    		client_info.keep_alive = 60;
-    		client_info.pkt_timeout = 5;
-    		client_info.retry_times = 3;
-    		client_info.clean_session = 1;
-    		client_info.will_qos = 0;
-    		client_info.will_retain = 0;
-    		client_info.will_topic = NULL;
-    		client_info.will_msg = NULL;
-            
-    		client_info.client_id = client_id;
-    		client_info.client_user = client_user;
-    		client_info.client_pass = client_pass;
-            
-            memset((void*)client_info.client_user,0,256);
-            memset((void*)client_info.client_id,0,256);
-            memset((void*)client_info.client_pass,0,256);
-             /*token过期时间(单位为s),请按照实际具体需求计算token过期时间,本例中为当前时刻的一年后过期*/
-            signed long long expire_time = 24 * 60 * 60 * 365;
-            token = ql_mqtt_onenet_generate_auth_token(expire_time,MQTT_CLIENT_ONENET_PRODUCTID,MQTT_CLIENT_ONENET_DEVICENAME,MQTT_CLIENT_ONENET_VERSION,MQTT_CLIENT_ONENET_ACCESSKEY);
-            
-		    if(NULL != token) {
-		    	memcpy((void*)client_info.client_pass, token, strlen(token));
-                memcpy((void*)client_info.client_user,MQTT_CLIENT_ONENET_PRODUCTID,strlen(MQTT_CLIENT_ONENET_PRODUCTID));
-                memcpy((void*)client_info.client_id,MQTT_CLIENT_ONENET_DEVICENAME,strlen(MQTT_CLIENT_ONENET_DEVICENAME));
-                free(token);
-                token = NULL;
-		    }
-            else 
-            {
-                break;
-            }
-		    QL_MQTT_LOG("clientid_str=%s", client_info.client_id);
-            QL_MQTT_LOG("username_str=%s", client_info.client_user);
-            QL_MQTT_LOG("password_str=%s", client_info.client_pass);
-        }
-        else 
-        {
-            client_info.keep_alive = 60;
-    		client_info.pkt_timeout = 5;
-    		client_info.retry_times = 3;
-            client_info.clean_session = 1;
-            client_info.will_qos = 0;
-            client_info.will_retain = 0;
-            client_info.will_topic = NULL;
-            client_info.will_msg = NULL;
-            client_info.client_id = MQTT_CLIENT_IDENTITY;
-            client_info.client_user = MQTT_CLIENT_USER;
-            client_info.client_pass = MQTT_CLIENT_PASS;
-        }
+
+        client_info.keep_alive = 60;
+    	client_info.pkt_timeout = 5;
+    	client_info.retry_times = 3;
+        client_info.clean_session = 1;
+        client_info.will_qos = 0;
+        client_info.will_retain = 0;
+        client_info.will_topic = NULL;
+        client_info.will_msg = NULL;
+        client_info.client_id = MQTT_CLIENT_IDENTITY;
+        client_info.client_user = MQTT_CLIENT_USER;
+        client_info.client_pass = MQTT_CLIENT_PASS;
+        
         QL_MQTT_LOG("connect ssl %d onenet mode %d",case_id,is_user_onenet);
-		if(case_id == 0){
+/* 		if(case_id == 0){
 			client_info.ssl_cfg = NULL;
-		    if(is_user_onenet == 1)
-		    {
-                ret = ql_mqtt_connect(&mqtt_cli, MQTT_CLIENT_ONENET_URL, mqtt_connect_result_cb, NULL, (const struct mqtt_connect_client_info_t *)&client_info, mqtt_state_exception_cb);
-		    }
-            else 
-            {
-                ret = ql_mqtt_connect(&mqtt_cli, MQTT_CLIENT_QUECTEL_URL , mqtt_connect_result_cb, NULL, (const struct mqtt_connect_client_info_t *)&client_info, mqtt_state_exception_cb);
-            }
-			
-		}else{
+			ret = ql_mqtt_connect(&mqtt_cli, MQTT_CLIENT_QUECTEL_URL , mqtt_connect_result_cb, NULL, (const struct mqtt_connect_client_info_t *)&client_info, mqtt_state_exception_cb);
+		}else{ */
 			struct mqtt_ssl_config_t quectel_ssl_cfg = {
 				.ssl_ctx_id = 1,
 #if USE_CRT_BUFFER
@@ -372,32 +297,12 @@ static void mqtt_app_thread(void * arg)
 				.ignore_multi_certchain_verify = 0,
 				.ignore_certitem = MBEDTLS_X509_BADCERT_NOT_TRUSTED|MBEDTLS_X509_BADCERT_EXPIRED|MBEDTLS_X509_BADCERT_FUTURE,
 			};
-            struct mqtt_ssl_config_t ontnet_ssl_cfg = {
-                .ssl_ctx_id = 1,
-                .verify_level = MQTT_SSL_VERIFY_NONE,
-                .cacert_path = "UFS:MQTTS-certificate.pem",
-                .client_cert_path = NULL,
-                .client_key_path = NULL,
-                .client_key_pwd = NULL,
-				.ssl_version = QL_SSL_VERSION_ALL,
-				.sni_enable = 0,
-				.ssl_negotiate_timeout = QL_SSL_NEGOTIATE_TIME_DEF,
-				.ignore_invalid_certsign = 0,
-				.ignore_multi_certchain_verify = 0,
-				.ignore_certitem = MBEDTLS_X509_BADCERT_EXPIRED|MBEDTLS_X509_BADCERT_FUTURE,
-            };
-		    if(is_user_onenet == 1)
-		    {
-                client_info.ssl_cfg = &ontnet_ssl_cfg;
-                ret = ql_mqtt_connect(&mqtt_cli, MQTT_CLIENT_ONENET_SSL_URL, mqtt_connect_result_cb, NULL, (const struct mqtt_connect_client_info_t *)&client_info, mqtt_state_exception_cb);
-		    }
-            else 
-            {
-                client_info.ssl_cfg = &quectel_ssl_cfg;
-                ret = ql_mqtt_connect(&mqtt_cli, MQTT_CLIENT_QUECTEL_SSL_URL, mqtt_connect_result_cb, NULL, (const struct mqtt_connect_client_info_t *)&client_info, mqtt_state_exception_cb);
-            }
+
+            client_info.ssl_cfg = &quectel_ssl_cfg;
+            ret = ql_mqtt_connect(&mqtt_cli, MQTT_CLIENT_QUECTEL_SSL_URL, mqtt_connect_result_cb, NULL, (const struct mqtt_connect_client_info_t *)&client_info, mqtt_state_exception_cb);
             
-		}
+            
+		//}
 		if(ret  == MQTTCLIENT_WOUNDBLOCK){
 			QL_MQTT_LOG("====wait connect result");
 			ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
@@ -411,60 +316,33 @@ static void mqtt_app_thread(void * arg)
 		}
 
 		ql_mqtt_set_inpub_callback(&mqtt_cli, mqtt_inpub_data_cb, NULL);
-
-        if(is_user_onenet == 1)
-        {
-            if(is_user_onenet == 1)
-            {
-                if(ql_mqtt_sub_unsub(&mqtt_cli, "$sys/417661/test_led/dp/post/json/+", 1, mqtt_requst_result_cb,NULL, 1) == MQTTCLIENT_WOUNDBLOCK){
-                	QL_MQTT_LOG("======wait subscrible result");
-                	ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
-                }
-                if(ql_mqtt_publish(&mqtt_cli, "$sys/417661/test_led/dp/post/json",MQTT_PUB_MSG0, strlen(MQTT_PUB_MSG0), 0, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK){
-                	QL_MQTT_LOG("======wait publish result");
-                	ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
-                }
-                if(ql_mqtt_publish(&mqtt_cli, "$sys/417661/test_led/dp/post/json", MQTT_PUB_MSG1, strlen(MQTT_PUB_MSG1), 1, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK){
-                	QL_MQTT_LOG("======wait publish result");
-                	ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
-                }
-                //  onenet 平台不支持qos2
-                if(ql_mqtt_sub_unsub(&mqtt_cli,"$sys/417661/test_led/dp/post/json/+", 1, mqtt_requst_result_cb,NULL, 0) == MQTTCLIENT_WOUNDBLOCK){
-                	QL_MQTT_LOG("=====wait unsubscrible result");
-                	ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
-                }
-            }
-        }
-        else{
-    		while(test_num < 10 && mqtt_connected == 1){
-    			if(ql_mqtt_sub_unsub(&mqtt_cli, "test", 1, mqtt_requst_result_cb,NULL, 1) == MQTTCLIENT_WOUNDBLOCK){
-    				QL_MQTT_LOG("======wait subscrible result");
-    				ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
-    			}
-
-    			if(ql_mqtt_publish(&mqtt_cli, "test", "hi, mqtt qos 0", strlen("hi, mqtt qos 0"), 0, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK){
-    				QL_MQTT_LOG("======wait publish result");
-    				ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
-    			}
-
-    			if(ql_mqtt_publish(&mqtt_cli, "test", "hi, mqtt qos 1", strlen("hi, mqtt qos 1"), 1, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK){
-    				QL_MQTT_LOG("======wait publish result");
-    				ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
-    			}
-
-    			if(ql_mqtt_publish(&mqtt_cli, "test", "hi, mqtt qos 2", strlen("hi, mqtt qos 2"), 2, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK){
-    				QL_MQTT_LOG("======wait publish result");
-    				ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
-    			}
-    			
-    			if(ql_mqtt_sub_unsub(&mqtt_cli, "test", 1, mqtt_requst_result_cb,NULL, 0) == MQTTCLIENT_WOUNDBLOCK){
-    				QL_MQTT_LOG("=====wait unsubscrible result");
-    				ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
-    			}
-    			test_num++;
-    			ql_rtos_task_sleep_ms(500);
+   
+    	while(test_num < 1 && mqtt_connected == 1){
+    		if(ql_mqtt_sub_unsub(&mqtt_cli, "test1", 1, mqtt_requst_result_cb,NULL, 1) == MQTTCLIENT_WOUNDBLOCK){
+    			QL_MQTT_LOG("======wait subscrible result");
+    			ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
     		}
-        }
+    		if(ql_mqtt_publish(&mqtt_cli, "test", "hi, mqtt qos 0", strlen("hi, mqtt qos 0"), 0, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK){
+    			QL_MQTT_LOG("======wait publish result");
+    			ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
+    		}
+    		if(ql_mqtt_publish(&mqtt_cli, "test", "hi, mqtt qos 1", strlen("hi, mqtt qos 1"), 1, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK){
+    			QL_MQTT_LOG("======wait publish result");
+    			ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
+    		}
+/*     		if(ql_mqtt_publish(&mqtt_cli, "test", "hi, mqtt qos 2", strlen("hi, mqtt qos 2"), 2, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK){
+    			QL_MQTT_LOG("======wait publish result");
+    			ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
+    		} */
+    		ql_rtos_task_sleep_ms(5000);
+     		if(ql_mqtt_sub_unsub(&mqtt_cli, "test1", 1, mqtt_requst_result_cb,NULL, 0) == MQTTCLIENT_WOUNDBLOCK){
+    			QL_MQTT_LOG("=====wait unsubscrible result");
+    			ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
+    		} 
+    		test_num++;
+    		ql_rtos_task_sleep_ms(500);
+    	}
+        
         if(mqtt_connected == 1 && ql_mqtt_disconnect(&mqtt_cli, mqtt_disconnect_result_cb, NULL) == MQTTCLIENT_WOUNDBLOCK){
             QL_MQTT_LOG("=====wait disconnect result");
             ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
@@ -481,15 +359,6 @@ static void mqtt_app_thread(void * arg)
 	}
 	
 exit:
-    if(is_user_onenet == 1)
-    {
-        free((void*)client_id);
-        free((void*)client_user);
-        free((void*)client_pass);
-        client_id = NULL;
-        client_user = NULL;
-        client_pass = NULL;
-    }
 
     ql_rtos_semaphore_delete(mqtt_semp);
     ql_rtos_task_delete(mqtt_task);	
