@@ -32,8 +32,19 @@ WHEN        WHO            WHAT, WHERE, WHY
 		extern "C" {
 #endif
 		
-		
-		
+typedef enum {
+    PROV_STATE_IDLE,
+    PROV_STATE_WAIT_CERT,       // sent CreateKeysAndCertificate, waiting ACK
+    PROV_STATE_WAIT_REGISTER,   // sent RegisterThing, waiting ACK
+    PROV_STATE_DONE,            // permanent cert saved, ready to reconnect
+    PROV_STATE_FAILED,
+} prov_state_t;
+bool prov_is_done(void);
+void prov_init(void);
+void prov_start(void);
+bool prov_handle_data(const char *topic, const unsigned char *payload, unsigned short payload_len);
+int save_provisioned_creds(const char *cert,const char *key,const char *thing_name);
+
 		/*========================================================================
 		 *	function Definition
 		 *========================================================================*/

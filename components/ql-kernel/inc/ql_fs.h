@@ -277,6 +277,23 @@ int ql_fwrite(void * buffer, size_t size, size_t num, QFILE fd);
 *	other					错误码。
 *
 *****************************************************************/
+/*****************************************************************
+ * Function: ql_nvm_fwrite
+ *
+ * Description:
+ *     Write data to a configuration file.
+ *
+ * Parameters:
+ *     config_file_name  [in]   Configuration file name.
+ *     buffer            [in]   Data to be written.
+ *     size              [in]   Size of each block to write.
+ *     num               [in]   Number of blocks to write.
+ *
+ * Return:
+ *     > 0                      Number of bytes successfully written.
+ *     other                    Error code.
+ *
+ *****************************************************************/
 int ql_nvm_fwrite(const char *config_file_name, void *buffer, size_t size, size_t num);
 
 
@@ -297,6 +314,23 @@ int ql_nvm_fwrite(const char *config_file_name, void *buffer, size_t size, size_
 *	other					错误码。
 *
 *****************************************************************/
+/*****************************************************************
+ * Function: ql_nvm_fread
+ *
+ * Description:
+ *     Read data from a configuration file.
+ *
+ * Parameters:
+ *     config_file_name  [in]   Configuration file name.
+ *     buffer            [out]  Buffer to store the read data.
+ *     size              [in]   Size of each block to read.
+ *     num               [in]   Number of blocks to read.
+ *
+ * Return:
+ *     > 0                      Number of bytes successfully read.
+ *     other                    Error code.
+ *
+ *****************************************************************/
 int ql_nvm_fread(const char *config_file_name, void *buffer, size_t size, size_t num);
 
 /*****************************************************************
