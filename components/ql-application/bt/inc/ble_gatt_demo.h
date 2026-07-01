@@ -38,7 +38,7 @@ extern "C" {
 #define BT_BLE_DEMO_TASK_PRIO           12
 #define BT_BLE_DEMO_TASK_STACK_SIZE     8*1024
 #define BT_BLE_DEMO_TASK_EVENT_CNT      16
-
+#include "log_manager.h"
 
 /*========================================================================
  *  function Definition

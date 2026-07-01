@@ -27,14 +27,15 @@ WHEN              WHO         WHAT, WHERE, WHY
 #include "ql_api_datacall.h"
 #include "ql_mqttclient.h"
 #include "mqtt_demo.h"
-#include "ql_fs.h"
 #include "ql_ssl.h"
 #include "cJSON.h"
+#include "I2C_demo.h"
 
 #define QL_MQTT_LOG_LEVEL	            QL_LOG_LEVEL_INFO
 #define QL_MQTT_LOG(msg, ...)			QL_LOG(QL_MQTT_LOG_LEVEL, "ql_MQTT", msg, ##__VA_ARGS__)
 #define QL_MQTT_LOG_PUSH(msg, ...)	    QL_LOG_PUSH("ql_MQTT", msg, ##__VA_ARGS__)
 static ql_task_t mqtt_task = NULL;
+static ql_task_t mqtt_task_send = NULL;
 
 #define MQTT_CLIENT_IDENTITY        "quectel_01"
 #define MQTT_CLIENT_USER            ""
@@ -88,7 +89,8 @@ static char  g_cert_id[128]     = {0};
 
 static ql_sem_t  mqtt_semp;
 mqtt_client_t  mqtt_cli;
-static int  mqtt_connected = 0;
+static volatile bool  mqtt_connected = 0;
+static volatile bool g_flush_running    = false;
 static volatile bool g_mqtt_initialized = false;
 
 static char *g_perm_cert     = NULL;
@@ -98,6 +100,12 @@ int g_perm_key_len  = 0;
 static char g_thing_name[128] = {0};   // filled on RegisterThing/accepted
 
 prov_state_t prov_get_state(void) { return g_state; }
+
+struct mqtt_connect_client_info_t  client_info = {0};
+int is_user_onenet = 0;
+uint16_t sim_cid;
+char g_ble_name[32] = "tester";
+
 
 #if USE_CRT_BUFFER
 char *root_ca_crt_buffer="-----BEGIN CERTIFICATE-----\r\n\
@@ -175,6 +183,7 @@ static void mqtt_state_exception_cb(mqtt_client_t *client)
 {
 	QL_MQTT_LOG("mqtt session abnormal disconnect");
 	mqtt_connected = 0;
+	g_mqtt_initialized=0;
 }
 
 static void mqtt_connect_result_cb(mqtt_client_t *client, void *arg, mqtt_connection_status_e status)
@@ -234,10 +243,76 @@ static void mqtt_inpub_data_cb(mqtt_client_t *client, void *arg, int pkt_id, con
 	            // Watchdog / reboot timer would trigger retry
 	        } */
 	    }
+	}
+	else
+	{
+	/* 	cJSON* root=cJSON_Parse((const char*)payload);
+		cJSON* name=cJSON_GetObjectItem(root,"deviceName");
+		cJSON* r=cJSON_GetObjectItem(root,"runTime");
+		cJSON* p=cJSON_GetObjectItem(root,"pauseTime");
+		cJSON* m1=cJSON_GetObjectItem(root,"monitorTime1");
+		cJSON* m2=cJSON_GetObjectItem(root,"monitorTime2");
+		cJSON* g=cJSON_GetObjectItem(root,"greaseParameter");
+		//strcpy(g_ble_name,strdup(name->valuestring));
+		strncpy(g_ble_name, name->valuestring, sizeof(g_ble_name) - 1);
+		g_ble_name[sizeof(g_ble_name) - 1] = '\0';
+		int ret;		
+        ret = ql_nvm_fwrite("ble",g_ble_name,sizeof(g_ble_name),1);
+	    if(ret<=0)
+        {
+            QL_MQTT_LOG("error saving ble name");
+        } 
+		settings_update((uint16_t)r->valuedouble,(uint16_t)p->valuedouble,(uint16_t)m1->valuedouble,(uint16_t)m2->valuedouble,(uint16_t)g->valuedouble);
+
+
+		cJSON_Delete(root); */
+		cJSON *root = cJSON_Parse((const char *)payload);
+		if (root == NULL)
+		{
+			QL_MQTT_LOG("Invalid JSON");
+			return;
+		}
+
+		/* deviceName */
+		cJSON *name = cJSON_GetObjectItem(root, "deviceName");
+		if (cJSON_IsString(name) && name->valuestring != NULL && strlen(name->valuestring) > 0)
+		{
+			strncpy(g_ble_name, name->valuestring, sizeof(g_ble_name) - 1);
+			g_ble_name[sizeof(g_ble_name) - 1] = '\0';
+
+			int ret = ql_nvm_fwrite("ble", g_ble_name, sizeof(g_ble_name), 1);
+			if (ret < 0)
+			{
+				QL_MQTT_LOG("Failed to save BLE name");
+			}
+		}
+		else
+		{
+			QL_MQTT_LOG("deviceName not present or empty");
+		}
+
+		/* Numeric parameters */
+		cJSON *r  = cJSON_GetObjectItem(root, "runTime");
+		cJSON *p  = cJSON_GetObjectItem(root, "pauseTime");
+		cJSON *m1 = cJSON_GetObjectItem(root, "monitorTime1");
+		cJSON *m2 = cJSON_GetObjectItem(root, "monitorTime2");
+		cJSON *g  = cJSON_GetObjectItem(root, "greaseParameter");
+
+		if (cJSON_IsNumber(r) && cJSON_IsNumber(p) && cJSON_IsNumber(m1) && cJSON_IsNumber(m2) && cJSON_IsNumber(g))
+		{
+			settings_update((uint16_t)r->valueint,(uint16_t)p->valueint,(uint16_t)m1->valueint,(uint16_t)m2->valueint,(uint16_t)g->valueint);
+		}
+		else
+		{
+			QL_MQTT_LOG("One or more settings are missing or invalid");
+		}
+
+		cJSON_Delete(root);
+
 	} 
 	QL_MQTT_LOG("topic: %s", topic);
 	QL_MQTT_LOG("payload: %s", payload);
-	QL_MQTT_LOG("payload len ..sfhk: %s", payload_len);
+	QL_MQTT_LOG("payload len ..sfhk: %d", payload_len);
 }
 
 static void mqtt_disconnect_result_cb(mqtt_client_t *client, void *arg,int err){
@@ -280,19 +355,16 @@ static void send_register_thing()
     char *payload = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
 
-	if(ql_mqtt_publish(&mqtt_cli, reg_topic, payload, strlen(payload), 1, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK)
+	if(ql_mqtt_publish(&mqtt_cli, reg_topic, payload, strlen(payload), 1, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK)//after this goes to callback - mqtt_requst_result_cb then mqtt_inpub_data_cb where we get thing name 
 	{
     	QL_MQTT_LOG("wait publish result1");
     	ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
     }
-
+	ql_rtos_task_sleep_s(2);
     free(payload);
     g_state = PROV_STATE_WAIT_REGISTER;
     QL_MQTT_LOG( "Sent RegisterThing — no parameters (msg_id)");
 }
-#define PROV_EVENT_SEND_REGISTER   (1 << 0)
-#define PROV_EVENT_DONE            (1 << 1)
-#define PROV_EVENT_FAILED          (1 << 2)
 
 bool start_reg=false;
 // ── MQTT_EVENT_DATA dispatcher ────────────────────────────────────────────────
@@ -347,7 +419,7 @@ bool prov_handle_data(const char *topic, const unsigned char *payload, unsigned 
         g_new_cert = strdup(cert_item->valuestring);
         g_new_key  = strdup(key_item->valuestring);
         QL_MQTT_LOG( "CERT RECEIVED:\n%.120s", g_new_cert);
-	   QL_MQTT_LOG( "KEY RECEIVED:\n%.120s", g_new_key);
+	   	QL_MQTT_LOG( "KEY RECEIVED:\n%.120s", g_new_key);
         strlcpy(g_ownership_token, token_item->valuestring, sizeof(g_ownership_token));
         strlcpy(g_cert_id,         id_item->valuestring,    sizeof(g_cert_id));
         cJSON_Delete(root);
@@ -426,18 +498,21 @@ int save_provisioned_creds(const char *cert,const char *key,const char *thing_na
 {
     int ret;
      ret = ql_nvm_fwrite("device_cert.pem",(void *)cert,strlen(cert) + 1,1);
-    if(ret < 0)
+    if(ret <= 0)
         goto cleanup;
     ret = ql_nvm_fwrite("device_key.pem",(void *)key,strlen(key) + 1,1);
-    if(ret < 0)
+    if(ret <= 0)
         goto cleanup;	
     ret = ql_nvm_fwrite("thing_name.txt",(void *)thing_name,strlen(thing_name) + 1,1);
-    if(ret < 0)
+    if(ret <= 0)
         goto cleanup;
     /* Mark provisioning complete LAST */
     uint8_t done = 1;
     ret = ql_nvm_fwrite("prov_done",&done,sizeof(done),1);
+	if(ret<=0)
     	goto cleanup;
+	else
+		ram_done=1;
 cleanup:
 	QL_MQTT_LOG("error to write certs: %d", ret);
 	return ret;
@@ -460,40 +535,6 @@ const char *prov_get_thing_name(void)
     return g_thing_name;
 }
 
-/* int prov_load_permanent_cert(char **cert_out, int cert_len,char **key_out,int key_len)
-{
-	int ret=0;
-	*cert_out = malloc(MAX_CERT_SIZE);
-	
-	cert_len = ql_nvm_fread("device_cert.pem",*cert_out,MAX_CERT_SIZE,1);
-	if(cert_len > 0)
-	{
-		QL_MQTT_LOG("cert len %d", cert_len);		
-	}
-	else{
-		ret=cert_len;
-		goto cleanup;
-	}
-
-	*key_out  = malloc(MAX_CERT_SIZE);
-	key_len = ql_nvm_fread("device_key.pem",*key_out,MAX_CERT_SIZE,1);
-	if(key_len > 0)
-	{
-		QL_MQTT_LOG("key len %d", key_len);
-		return key_len;		
-	}
-	else
-	{
-		ret=key_len;
-		goto cleanup;
-	}
-    //return ret;
-	cleanup:
-		QL_MQTT_LOG("error to read certs: %d , %d", cert_len ,key_len);
-		return ret;
-
-	
-} */
 
 int prov_load_permanent_cert(char **cert_out, char **key_out)  // remove the len params — they're never used by caller
 {
@@ -594,52 +635,343 @@ void prov_start()
     g_state = PROV_STATE_WAIT_CERT;
     QL_MQTT_LOG( "Sent CreateKeysAndCertificate ");
 }
-
-/* void mqtt_manager_init(void)
+ static char *build_entry_json(const log_entry_t *e, const char *device_name)
 {
-	const char *cert_ptr;
-    int cert_len;
-    const char *key_ptr;
-    int      key_len;
-	    if (prov_is_done()) {
-        // Load permanent cert from NVS into module-level heap buffers
-        // These must stay allocated as long as the MQTT client is running
+    char *buf = malloc(256);
+    if (!buf) return NULL;
 
-        if (prov_load_permanent_cert(&g_perm_cert, g_perm_cert_len,
-                                      g_perm_key,  &g_perm_key_len) >0) {
-            cert_ptr = g_perm_cert;
-            cert_len = g_perm_cert_len;
-            key_ptr  = g_perm_key;
-            key_len  = g_perm_key_len;
-            QL_MQTT_LOG( "Using permanent cert from NVS");
-        } else {
-            // NVS read failed — this is a hard fault, log and use claim cert
-            // This shouldn't happen if nvs_save_permanent succeeded
-            QL_MQTT_LOG( "CRITICAL: prov_is_done but load failed — using claim cert");
-            cert_ptr = (const char *)client_crt_buffer;
-            cert_len = strlen(client_crt_buffer);
-            key_ptr  = (const char *)client_key_buffer;
-            key_len  = strlen(client_key_buffer);
+    snprintf(buf, 256,
+        "{"
+        "\"dev\":\"%s\","
+        "\"ts\":\"%02d:%02d:%02d %02d-%02d-%04d\","       
+        "\"evt\":%d,"
+        "\"fault\":\"0x%02X\"," 
+        "\"dur\":%d,"       
+        "\"rt\":%d,"
+        "\"pt\":%d,"
+        "\"M1\":%d,"
+        "\"M2\":%d"
+        "}",
+        g_ble_name,
+        e->timestamp.hour,
+        e->timestamp.min,
+        e->timestamp.sec,
+        e->timestamp.day,
+        e->timestamp.month,
+        2000 + e->timestamp.year,        
+        e->event_type,
+        e->fault_code,   
+        e->duration_s,     
+        e->res_run,
+        e->res_pause,
+        e->res_monitor1,
+        e->res_monitor2
+    );
+
+    return buf;
+} 
+
+// ── Flush task — publishes unsent entries one by one ─────────────────────────
+static void mqtt_flush_task(void *arg)
+{
+    // Mutex prevents two flush tasks running simultaneously
+/*     if (ql_rtos_semaphore_wait(g_flush_mutex, 0) != true) {
+        QL_MQTT_LOG( "Flush already running — skipping");
+         vTaskDelete(NULL);
+        return; 
+    } */
+    g_flush_running = true;
+	char topic[MQTT_TOPIC_MAX_LEN];
+	const char *thing_name = prov_get_thing_name();				
+	snprintf(topic,sizeof(topic),"device/%s/telemetry",thing_name);						
+	QL_MQTT_LOG( "MQTT topic: %s", topic);
+	QL_MQTT_LOG( "Topic length: %d", strlen(topic));
+/* 	log_entry_t e;
+	char *json = build_entry_json(&e, "g_ble_name"); */
+	char *json = build_entry_json(arg, g_ble_name);
+    if (!json) QL_MQTT_LOG("json issue");
+	if(ql_mqtt_publish(&mqtt_cli, topic, json, strlen(json), 1, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK)
+	{
+		QL_MQTT_LOG("======wait publish result");
+		ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
+		QL_MQTT_LOG("-----SUCCESS PUBLISHED------");
+		ql_rtos_task_sleep_s(10);
+    }
+
+   /*  uint32_t published = 0;
+    while (log_has_unsent() && g_mqtt_connected)
+    {
+        // Read one entry at a time — safe, no large malloc
+        log_entry_t e;
+        if (!log_read_next_unsent(&e)) {
+            ESP_LOGE(TAG, "Failed to read unsent entry");
+            break;
         }
-    } else {
+
+        char *json = build_entry_json(&e, g_ble_name);
+        if (!json) break;
+
+        // QoS 1 publish — blocks until broker ACKs (or timeout)
+        int msg_id = esp_mqtt_client_publish(
+            g_mqtt_client,
+            topic,
+            json,
+            strlen(json),
+            MQTT_QOS,
+            0   // retain = false
+        );
+        free(json);
+
+        if (msg_id < 0) {
+            ESP_LOGE(TAG, "Publish failed — will retry on next connect");
+            break;
+        }
+        if (xSemaphoreTake(g_puback_sem, pdMS_TO_TICKS(10000)) != pdTRUE) {
+	        ESP_LOGE(TAG, "PUBACK timeout — stopping flush, will retry");
+	        break;
+    		}
+        // Advance sent_head only after successful publish
+        log_mark_one_sent();
+        published++;
+
+        ESP_LOGI(TAG, "Published entry — msg_id=%d remaining=%lu",
+                 msg_id, (unsigned long)log_get_count());
+
+        // Small yield between entries — feeds WDT, allows other tasks
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
+
+    ESP_LOGI(TAG, "Flush complete — %lu entries published", (unsigned long)published);
+
+    g_flush_running = false;
+    xSemaphoreGive(g_flush_mutex);
+    vTaskDelete(NULL); */
+	g_flush_running = false;
+	ql_rtos_task_sleep_ms(50);
+	ql_rtos_task_delete(mqtt_task_send);
+}
+log_entry_t e;
+void mqtt_log_write_and_send(log_event_t event, uint8_t fault_code,
+                              uint16_t duration_s, log_settings_t *settings)
+{
+    // Always write to FAT first — data is safe even if MQTT fails
+  //  log_write(event, fault_code, duration_s, settings);
+	int err=0;
+	QL_MQTT_LOG("yes sent %d,%d,%d",mqtt_connected,g_flush_running,g_mqtt_initialized);
+    // Trigger flush if connected and not already flushing
+	
+	e.duration_s=duration_s;
+	e.event_type=event;
+	e.fault_code=fault_code;
+    e.res_run       = settings ? settings->run_time      : 0,
+    e.res_pause     = settings ? settings->pause_time    : 0,
+    e.res_monitor1  = settings ? settings->monitor_time1 : 0,
+    e.res_monitor2  = settings ? settings->monitor_time2 : 0,
+	e.timestamp=rtc_get_date_time();
+	QL_MQTT_LOG(
+            "Time: %02d:%02d:%02d  Date: %02d/%02d/20%02d  WDay:%d",
+            e.timestamp.hour, e.timestamp.min, e.timestamp.sec,
+            e.timestamp.day, e.timestamp.month, e.timestamp.year, e.timestamp.weekday);
+    if (mqtt_connected && !g_flush_running && g_mqtt_initialized==true) {
+		err = ql_rtos_task_create(&mqtt_task_send, 16*1024, APP_PRIORITY_NORMAL, "MqttSend", mqtt_flush_task, &e, 5);
+		if(err != QL_OSI_SUCCESS)
+		{
+			QL_MQTT_LOG("mqtt_task_send init failed");
+		}
+
+    }
+    // If not connected — data sits in FAT, flushed on next MQTT_EVENT_CONNECTED
+}
+void mqtt_manager_init()
+{
+	//int test_num = 0;
+	int ret = MQTTCLIENT_SUCCESS;		
+	QL_MQTT_LOG("==============mqtt_client_test================\n");
+	const char *cert_ptr;
+    const char *key_ptr;
+	if (prov_is_done()) 
+	{
+    // Load permanent cert from NVS into module-level heap buffers
+    // These must stay allocated as long as the MQTT client is running
+		if (prov_load_permanent_cert(&g_perm_cert,&g_perm_key) >0) 
+		{
+			cert_ptr = g_perm_cert;
+			key_ptr  = g_perm_key;
+			int cert_len = strlen(cert_ptr);
+			int key_len  = strlen(key_ptr);
+			QL_MQTT_LOG("cert_len: %d", cert_len);
+			QL_MQTT_LOG("key_len : %d", key_len);
+			QL_MQTT_LOG( "Using permanent cert from NVS ");
+		} 
+		else 
+		{
+			// NVS read failed — this is a hard fault, log and use claim cert
+			// This shouldn't happen if nvs_save_permanent succeeded
+			QL_MQTT_LOG( "CRITICAL: prov_is_done but load failed — using claim cert");
+			cert_ptr = (const char *)client_crt_buffer;          
+			key_ptr  = (const char *)client_key_buffer;          
+		}
+    } 
+	else 
+	{
         // First boot — use embedded claim cert
-            cert_ptr = (const char *)client_crt_buffer;
-            cert_len = strlen(client_crt_buffer);
-            key_ptr  = (const char *)client_key_buffer;
-            key_len  = strlen(client_key_buffer);
+        cert_ptr = (const char *)client_crt_buffer;        
+        key_ptr  = (const char *)client_key_buffer;         
         QL_MQTT_LOG( "Using CLAIM cert — provisioning will run after connect");
     }
 	const char *client_id;
-    char claim_client_id[] = "ST_Timer_Claim_Client";   // match Python
+    char claim_client_id[] = "ST_Timer_Claim_Client";   
 
-    if (prov_is_done()) {
-        client_id = prov_get_thing_name();   // e.g. "ST_Timer_Device_7222db..."
+    if (prov_is_done()) 
+	{
+        client_id = prov_get_thing_name();   //if no thing name some error code -send
         QL_MQTT_LOG( "Using Thing name as client_id: %s", client_id);
-    } else {
+    } 
+	else 
+	{
         client_id = claim_client_id;
         QL_MQTT_LOG( "Using claim client_id: %s", client_id);
     }
-} */
+	if(ql_mqtt_client_init(&mqtt_cli, sim_cid) != MQTTCLIENT_SUCCESS)
+	{
+		QL_MQTT_LOG("mqtt client init failed!!!!");
+		return;
+	}
+
+	QL_MQTT_LOG("mqtt_cli:%d", mqtt_cli);
+    client_info.keep_alive = 60;
+    client_info.pkt_timeout = 10;//5
+    client_info.retry_times = 3;
+    client_info.clean_session = 1;
+    client_info.will_qos = 0;
+    client_info.will_retain = 0;
+    client_info.will_topic = NULL;
+    client_info.will_msg = NULL;
+    client_info.client_id = client_id,//MQTT_CLIENT_IDENTITY;
+    client_info.client_user = MQTT_CLIENT_USER;
+    client_info.client_pass = MQTT_CLIENT_PASS;
+    
+    QL_MQTT_LOG("connect ssl onenet mode %d",is_user_onenet);
+	struct mqtt_ssl_config_t quectel_ssl_cfg = {
+				.ssl_ctx_id = 1,
+#if USE_CRT_BUFFER
+				.verify_level =MQTT_SSL_VERIFY_SERVER_CLIENT,
+                .client_cert_type= QL_SSL_CLIENT_CERT_BUFFER,
+                .cacert_buffer = root_ca_crt_buffer,
+				.client_cert_path = (char*)cert_ptr,//client_crt_buffer,
+				.client_key_path = (char*)key_ptr,//client_key_buffer,
+#else
+				.verify_level = MQTT_SSL_VERIFY_NONE,
+				.cacert_path = NULL,
+				.client_cert_path = NULL,
+				.client_key_path = NULL,
+#endif			
+				.client_key_pwd = NULL,
+				.ssl_version = QL_SSL_VERSION_ALL,
+				.sni_enable = 0,
+				.ssl_negotiate_timeout = QL_SSL_NEGOTIATE_TIME_DEF,
+				.ignore_invalid_certsign = 0,
+				.ignore_multi_certchain_verify = 0,
+				.ignore_certitem = MBEDTLS_X509_BADCERT_NOT_TRUSTED|MBEDTLS_X509_BADCERT_EXPIRED|MBEDTLS_X509_BADCERT_FUTURE,
+			}; 
+		
+
+        client_info.ssl_cfg = &quectel_ssl_cfg;		
+		QL_MQTT_LOG("cert_ptr: %p", cert_ptr);
+		QL_MQTT_LOG("key_ptr : %p", key_ptr);
+		QL_MQTT_LOG("quectel_ssl_cfg.client_cert_path: %p", quectel_ssl_cfg.client_cert_path);
+		QL_MQTT_LOG("quectel_ssl_cfg.client_key_path : %p", quectel_ssl_cfg.client_key_path);
+        ret = ql_mqtt_connect(&mqtt_cli, MQTT_CLIENT_QUECTEL_SSL_URL, mqtt_connect_result_cb, NULL, (const struct mqtt_connect_client_info_t *)&client_info, mqtt_state_exception_cb);            
+        ql_rtos_task_sleep_s(2);
+		
+		if(ret  == MQTTCLIENT_WOUNDBLOCK)
+		{
+			QL_MQTT_LOG("====wait connect result");
+			ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
+			if(mqtt_connected == 0)
+			{
+				QL_MQTT_LOG("client deinit");
+				ql_mqtt_client_deinit(&mqtt_cli);
+				return;
+			}
+		}
+		else
+		{
+			QL_MQTT_LOG("===mqtt connect failed ,ret = %d",ret);
+			return;
+		}
+
+		ql_mqtt_set_inpub_callback(&mqtt_cli, mqtt_inpub_data_cb, NULL);
+		if(mqtt_connected == 1)
+		{
+			if (!prov_is_done()) 
+			{
+				// ── First boot: claim cert session — run provisioning ──
+				QL_MQTT_LOG( "Claim cert connected — starting provisioning");
+				prov_start();//registers certs 
+				while(start_reg==false)
+				{
+					ql_rtos_task_sleep_s(2);
+				}
+				send_register_thing();//register thing
+				ql_rtos_task_sleep_s(20);
+				if (prov_get_state() == PROV_STATE_WAIT_REGISTER ) //PROV_STATE_DONE
+				{
+	            QL_MQTT_LOG( "Provisioning done — reinitializing with permanent cert");
+
+	            // Small delay — let AWS finish its internal state
+				ql_rtos_task_sleep_s(10);			
+	            // Tear down claim cert client completely
+				if(mqtt_connected == 1 && ql_mqtt_disconnect(&mqtt_cli, mqtt_disconnect_result_cb, NULL) == MQTTCLIENT_WOUNDBLOCK){
+					QL_MQTT_LOG("=====wait disconnect result");
+					ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
+					ql_mqtt_client_deinit(&mqtt_cli);
+				}
+					           
+	            mqtt_connected   = false;
+	            g_mqtt_initialized = false;
+
+	        }
+	        else if (prov_get_state() == PROV_STATE_FAILED) 
+			{
+	            QL_MQTT_LOG( "Provisioning failed — will retry on next boot");
+	            // Device stays connected with claim cert but can't publish logs
+	            // Watchdog / reboot timer would trigger retry
+	        }
+
+			} 
+			else 
+			{
+				// ── Normal operation: flush unsent log entries ──
+				QL_MQTT_LOG( "Permanent cert connected — flushing logs");
+				 char topic[MQTT_TOPIC_MAX_LEN];
+				const char *thing_name = prov_get_thing_name();				
+				snprintf(topic,sizeof(topic),"device/%s/telemetry",thing_name);						
+				QL_MQTT_LOG( "MQTT topic: %s", topic);
+				QL_MQTT_LOG( "Topic length: %d", strlen(topic));
+
+/* 				if(ql_mqtt_publish(&mqtt_cli, topic, "finally worked mqtt cepl", strlen("finally worked mqtt cepl"), 1, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK)
+				{
+					QL_MQTT_LOG("======wait publish result");
+					ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
+					QL_MQTT_LOG("-----SUCCESS PUBLISHED------");
+					ql_rtos_task_sleep_s(10);
+    			} */
+				snprintf(topic,sizeof(topic),"device/%s/cmd",thing_name);						
+				QL_MQTT_LOG( "MQTT topic: %s", topic);
+				if(ql_mqtt_sub_unsub(&mqtt_cli, topic, 1, mqtt_requst_result_cb,NULL, 1) == MQTTCLIENT_WOUNDBLOCK){
+    				QL_MQTT_LOG("======wait subscrible result");
+    				ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
+    			}
+				g_mqtt_initialized=true;
+			//  xTaskCreatePinnedToCore(mqtt_flush_task, "mqtt_flush",8192, NULL, 5, NULL, 0);
+			}	
+		}
+
+
+
+
+}
 static void mqtt_app_thread(void * arg)
 {
 	int ret = 0;
@@ -648,9 +980,7 @@ static void mqtt_app_thread(void * arg)
     ql_data_call_info_s info;
 	char ip4_addr_str[16] = {0};	
 	uint8_t nSim = 0;
-	uint16_t sim_cid;
-    struct mqtt_connect_client_info_t  client_info = {0};
-    int is_user_onenet = 0;
+	
 	ql_rtos_semaphore_create(&mqtt_semp, 0);
 	ql_rtos_task_sleep_s(10);
 
@@ -658,7 +988,7 @@ static void mqtt_app_thread(void * arg)
 	QL_MQTT_LOG("wait for network register done");
 	//mqtt_manager_init();
 	
-	ql_rtos_task_sleep_s(5);
+	//ql_rtos_task_sleep_s(5);
 /* 	read_provisioned_creds(g_thing_name);
 	save_provisioned_creds("gagan_test_thing");
 	prov_get_thing_name();
@@ -678,7 +1008,7 @@ static void mqtt_app_thread(void * arg)
 	ql_set_data_call_asyn_mode(nSim, profile_idx, 0);
 
 	QL_MQTT_LOG("===start data call====");
-	ret=ql_start_data_call(nSim, profile_idx, QL_PDP_TYPE_IP, "jionet", NULL, NULL, 0); 
+	ret=ql_start_data_call(nSim, profile_idx, QL_PDP_TYPE_IP, "jionet", NULL, NULL, 0); //jionet
 	QL_MQTT_LOG("===data call result:%d", ret);
 	if(ret != 0){
 		QL_MQTT_LOG("====data call failure!!!!=====");
@@ -704,251 +1034,28 @@ static void mqtt_app_thread(void * arg)
 	inet_ntop(AF_INET, &info.v4.addr.sec_dns, ip4_addr_str, sizeof(ip4_addr_str));
 	QL_MQTT_LOG("info.v4.addr.sec_dns: %s\r\n", ip4_addr_str);
 
+	if(QL_DATACALL_SUCCESS != ql_bind_sim_and_profile(nSim, profile_idx, &sim_cid))
+	{
+		QL_MQTT_LOG("nSim or profile_idx is invalid!!!!");
+		goto exit;//break;
+	}
+	mqtt_manager_init();
 	
-	while(run_num <= 5)
+	while(1)
 	{	
-        int test_num = 0;
-		int ret = MQTTCLIENT_SUCCESS;
-		
-		QL_MQTT_LOG("==============mqtt_client_test[%d]================\n",run_num);
-
-		if(QL_DATACALL_SUCCESS != ql_bind_sim_and_profile(nSim, profile_idx, &sim_cid))
+    
+		while(mqtt_connected == 0 && g_mqtt_initialized==false)//provision done to be connected  or failed to connect 
 		{
-			QL_MQTT_LOG("nSim or profile_idx is invalid!!!!");
-			break;
+			ql_rtos_task_sleep_s(10);
+			mqtt_manager_init();
 		}
-		const char *cert_ptr;
-    	//int cert_len;
-    	const char *key_ptr;
-    	//int key_len;
-		// What is cert_len reported by fread vs what strlen sees?
-int fread_len = ql_nvm_fread("device_cert.pem", g_perm_cert, MAX_CERT_SIZE, 1);
-int strlen_len = strlen(g_perm_cert);
-
-QL_MQTT_LOG("fread_len : %d", fread_len);   
-QL_MQTT_LOG("strlen_len: %d", strlen_len);
-// If fread_len != strlen_len → embedded null in cert data → mbedTLS will truncate
-	    if (prov_is_done()) {
-        // Load permanent cert from NVS into module-level heap buffers
-        // These must stay allocated as long as the MQTT client is running
-
-        if (prov_load_permanent_cert(&g_perm_cert,
-                                      &g_perm_key) >0) {
-            cert_ptr = g_perm_cert;
-
-		//	QL_MQTT_LOG("cert start: %.40s", cert_ptr);
-          //  cert_len = g_perm_cert_len;
-            key_ptr  = g_perm_key;
-         //   key_len  = g_perm_key_len;
-		 //	QL_MQTT_LOG("key  start: %.40s", key_ptr);
-		 			int cert_len = strlen(cert_ptr);
-			int key_len  = strlen(key_ptr);
-			QL_MQTT_LOG("cert_len: %d", cert_len);
-			QL_MQTT_LOG("key_len : %d", key_len);
-
-			// Print last 40 bytes — check if END line is intact
-			QL_MQTT_LOG("cert end: %.40s", cert_ptr + cert_len - 40);
-			QL_MQTT_LOG("key  end: %.40s", key_ptr  + key_len  - 40);
-
-			// Check for literal \n vs real newline
-			QL_MQTT_LOG("cert[27]: 0x%02X", (unsigned char)cert_ptr[27]);
-            QL_MQTT_LOG( "Using permanent cert from NVS ");
-        } else {
-            // NVS read failed — this is a hard fault, log and use claim cert
-            // This shouldn't happen if nvs_save_permanent succeeded
-            QL_MQTT_LOG( "CRITICAL: prov_is_done but load failed — using claim cert");
-            cert_ptr = (const char *)client_crt_buffer;
-          //  cert_len = strlen(client_crt_buffer);
-            key_ptr  = (const char *)client_key_buffer;
-          //  key_len  = strlen(client_key_buffer);
-        }
-    } else {
-        // First boot — use embedded claim cert
-            cert_ptr = (const char *)client_crt_buffer;
-           // cert_len = strlen(client_crt_buffer);
-            key_ptr  = (const char *)client_key_buffer;
-         //   key_len  = strlen(client_key_buffer);
-        QL_MQTT_LOG( "Using CLAIM cert — provisioning will run after connect");
-    }
-	const char *client_id;
-    char claim_client_id[] = "ST_Timer_Claim_Client";   // match Python
-
-    if (prov_is_done()) {
-        client_id = prov_get_thing_name();   // e.g. "ST_Timer_Device_7222db..."
-        QL_MQTT_LOG( "Using Thing name as client_id: %s", client_id);
-    } else {
-        client_id = claim_client_id;
-        QL_MQTT_LOG( "Using claim client_id: %s", client_id);
-    }
-		if(ql_mqtt_client_init(&mqtt_cli, sim_cid) != MQTTCLIENT_SUCCESS){
-			QL_MQTT_LOG("mqtt client init failed!!!!");
-			break;
-		}
-
-		QL_MQTT_LOG("mqtt_cli:%d", mqtt_cli);
-
-
-        client_info.keep_alive = 60;
-    	client_info.pkt_timeout = 10;//5
-    	client_info.retry_times = 3;
-        client_info.clean_session = 1;
-        client_info.will_qos = 0;
-        client_info.will_retain = 0;
-        client_info.will_topic = NULL;
-        client_info.will_msg = NULL;
-        client_info.client_id = client_id,//MQTT_CLIENT_IDENTITY;
-        client_info.client_user = MQTT_CLIENT_USER;
-        client_info.client_pass = MQTT_CLIENT_PASS;
-        
-        QL_MQTT_LOG("connect ssl onenet mode %d",is_user_onenet);
-/* 		if(case_id == 0){
-			client_info.ssl_cfg = NULL;
-			ret = ql_mqtt_connect(&mqtt_cli, MQTT_CLIENT_QUECTEL_URL , mqtt_connect_result_cb, NULL, (const struct mqtt_connect_client_info_t *)&client_info, mqtt_state_exception_cb);
-		}else{ */
-			 struct mqtt_ssl_config_t quectel_ssl_cfg = {
-				.ssl_ctx_id = 1,
-#if USE_CRT_BUFFER
-				.verify_level =MQTT_SSL_VERIFY_SERVER_CLIENT,
-                .client_cert_type= QL_SSL_CLIENT_CERT_BUFFER,
-                .cacert_buffer = root_ca_crt_buffer,
-				.client_cert_path = (char*)cert_ptr,//client_crt_buffer,
-				.client_key_path = (char*)key_ptr,//client_key_buffer,
-#else
-				.verify_level = MQTT_SSL_VERIFY_NONE,
-				.cacert_path = NULL,
-				.client_cert_path = NULL,
-				.client_key_path = NULL,
-#endif			
-				.client_key_pwd = NULL,
-				.ssl_version = QL_SSL_VERSION_ALL,
-				.sni_enable = 0,
-				.ssl_negotiate_timeout = QL_SSL_NEGOTIATE_TIME_DEF,
-				.ignore_invalid_certsign = 0,
-				.ignore_multi_certchain_verify = 0,
-				.ignore_certitem = MBEDTLS_X509_BADCERT_NOT_TRUSTED|MBEDTLS_X509_BADCERT_EXPIRED|MBEDTLS_X509_BADCERT_FUTURE,
-			}; 
-			/* struct mqtt_ssl_config_t quectel_ssl_cfg = {
-				.ssl_ctx_id             = 1,
-				.client_key_pwd         = NULL,
-				.ssl_version            = QL_SSL_VERSION_ALL,
-				.sni_enable             = 0,
-				.ssl_negotiate_timeout  = QL_SSL_NEGOTIATE_TIME_DEF,
-				.ignore_invalid_certsign       = 0,
-				.ignore_multi_certchain_verify = 0,
-				.ignore_certitem = MBEDTLS_X509_BADCERT_NOT_TRUSTED |  MBEDTLS_X509_BADCERT_EXPIRED     | MBEDTLS_X509_BADCERT_FUTURE,
-			};
-
-			#if USE_CRT_BUFFER
-				quectel_ssl_cfg.verify_level      = MQTT_SSL_VERIFY_SERVER_CLIENT;
-				quectel_ssl_cfg.client_cert_type  = QL_SSL_CLIENT_CERT_BUFFER;
-				quectel_ssl_cfg.cacert_buffer     = root_ca_crt_buffer;
-
-				if (prov_is_done()) {
-					// Provisioning complete — use permanent cert stored in NVS by filename
-					QL_MQTT_LOG("Using permanent cert from NVS");
-					quectel_ssl_cfg.client_cert_path = "device_cert.pem";
-					quectel_ssl_cfg.client_key_path  = "device_key.pem";
-				} else {
-					// Not yet provisioned — use claim cert buffers
-					QL_MQTT_LOG("Using claim cert buffer");
-					quectel_ssl_cfg.client_cert_path = (char*)cert_ptr;
-					quectel_ssl_cfg.client_key_path  = (char*)key_ptr;
-				}
-			#else
-				quectel_ssl_cfg.verify_level      = MQTT_SSL_VERIFY_NONE;
-				quectel_ssl_cfg.cacert_path       = NULL;
-				quectel_ssl_cfg.client_cert_path  = NULL;
-				quectel_ssl_cfg.client_key_path   = NULL;
-			#endif */
-
-            client_info.ssl_cfg = &quectel_ssl_cfg;
-			// Right before ql_mqtt_connect():
-QL_MQTT_LOG("cert_ptr: %p", cert_ptr);
-QL_MQTT_LOG("key_ptr : %p", key_ptr);
-QL_MQTT_LOG("quectel_ssl_cfg.client_cert_path: %p", quectel_ssl_cfg.client_cert_path);
-QL_MQTT_LOG("quectel_ssl_cfg.client_key_path : %p", quectel_ssl_cfg.client_key_path);
-            ret = ql_mqtt_connect(&mqtt_cli, MQTT_CLIENT_QUECTEL_SSL_URL, mqtt_connect_result_cb, NULL, (const struct mqtt_connect_client_info_t *)&client_info, mqtt_state_exception_cb);            
-            ql_rtos_task_sleep_s(2);
-		//}
-		if(ret  == MQTTCLIENT_WOUNDBLOCK){
-			QL_MQTT_LOG("====wait connect result");
-			ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
-			if(mqtt_connected == 0){
-				QL_MQTT_LOG("client deinit");
-				ql_mqtt_client_deinit(&mqtt_cli);
-				break;
-			}
-		}else{
-			QL_MQTT_LOG("===mqtt connect failed ,ret = %d",ret);
-			break;
-		}
-
-		ql_mqtt_set_inpub_callback(&mqtt_cli, mqtt_inpub_data_cb, NULL);
-		if(mqtt_connected == 1)
-		{
-			if (!prov_is_done()) {
-				// ── First boot: claim cert session — run provisioning ──
-				QL_MQTT_LOG( "Claim cert connected — starting provisioning");
-				prov_start();//registers certs 
-				while(start_reg==false)
-				{
-					ql_rtos_task_sleep_s(2);
-				}
-				send_register_thing();//register thing
-
-				ql_rtos_task_sleep_s(20);
-				if (prov_get_state() == PROV_STATE_DONE) {
-	            QL_MQTT_LOG( "Provisioning done — reinitializing with permanent cert");
-
-	            // Small delay — let AWS finish its internal state
-				ql_rtos_task_sleep_s(1);
-			//	ql_mqtt_client_deinit(&mqtt_cli);
-	            // Tear down claim cert client completely
-				ql_mqtt_client_deinit(&mqtt_cli);//LATER INIT AGAIN
-	           // mqtt_cli      = NULL;
-				
-	            mqtt_connected   = false;
-	            g_mqtt_initialized = false;
-
-	            // mqtt_manager_init() will now load permanent cert from NVS
-	         //   mqtt_manager_init();
-	        }
-	        else if (prov_get_state() == PROV_STATE_FAILED) {
-	            QL_MQTT_LOG( "Provisioning failed — will retry on next boot");
-	            // Device stays connected with claim cert but can't publish logs
-	            // Watchdog / reboot timer would trigger retry
-	        }
-
-			} else {
-				// ── Normal operation: flush unsent log entries ──
-				QL_MQTT_LOG( "Permanent cert connected — flushing logs");
-				 char topic[MQTT_TOPIC_MAX_LEN];
-   // get_topic(topic, sizeof(topic));
-			
-				const char *thing_name = prov_get_thing_name();
-				
-				snprintf(topic,sizeof(topic),"device/%s/telemetry",thing_name);
-						
-				QL_MQTT_LOG( "MQTT topic: %s", topic);
-			QL_MQTT_LOG( "Topic length: %d", strlen(topic));
-			if(ql_mqtt_publish(&mqtt_cli, topic, "finally worked mqtt", strlen("finally worked mqtt"), 1, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK){
-    			QL_MQTT_LOG("======wait publish result");
-    			ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
-				QL_MQTT_LOG("-----SUCCESS PUBLISHED------");
-				ql_rtos_task_sleep_s(10);
-    		}
-			//  xTaskCreatePinnedToCore(mqtt_flush_task, "mqtt_flush",8192, NULL, 5, NULL, 0);
-			}	
-		}
-
-
-while(mqtt_connected == 1 && g_mqtt_initialized==false){
-	ql_rtos_task_sleep_s(1);
-}
-QL_MQTT_LOG( "passed............................................");
-ql_rtos_task_sleep_s(20);
-
-    	while(test_num < 1 && mqtt_connected == 1){
+		QL_MQTT_LOG( "passed............................................");
+		ql_rtos_task_sleep_s(20);
+	//	rtc_get_date_time();
+		//add a semaphore and release during send 
+		//if in between mqtt fails disconnect due to network or other reasons and reconnect
+		//rtc and memory ic 
+    	/* while(test_num < 1 && mqtt_connected == 1){
     		if(ql_mqtt_sub_unsub(&mqtt_cli, "test1", 1, mqtt_requst_result_cb,NULL, 1) == MQTTCLIENT_WOUNDBLOCK){
     			QL_MQTT_LOG("======wait subscrible result");
     			ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
@@ -961,10 +1068,10 @@ ql_rtos_task_sleep_s(20);
     			QL_MQTT_LOG("======wait publish result");
     			ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
     		}
-/*     		if(ql_mqtt_publish(&mqtt_cli, "test", "hi, mqtt qos 2", strlen("hi, mqtt qos 2"), 2, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK){
+     		if(ql_mqtt_publish(&mqtt_cli, "test", "hi, mqtt qos 2", strlen("hi, mqtt qos 2"), 2, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK){//do not add qos 2
     			QL_MQTT_LOG("======wait publish result");
     			ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
-    		} */
+    		} 
     		ql_rtos_task_sleep_ms(5000);
      		if(ql_mqtt_sub_unsub(&mqtt_cli, "test1", 1, mqtt_requst_result_cb,NULL, 0) == MQTTCLIENT_WOUNDBLOCK){
     			QL_MQTT_LOG("=====wait unsubscrible result");
@@ -983,10 +1090,8 @@ ql_rtos_task_sleep_s(20);
 		mqtt_connected = 0;
 		run_num++;
 		ql_rtos_task_sleep_s(1);
-        if(is_user_onenet == 1)
-        {
-            break;
-        }
+ */
+QL_MQTT_LOG("==============mqtt_client_test[%d] end=======%x=========\n",run_num,&mqtt_cli);
 	}
 	
 exit:
@@ -1002,7 +1107,10 @@ int ql_mqtt_app_init(void)
 {
 	QlOSStatus err = QL_OSI_SUCCESS;
 	prov_init(); 
-	ql_rtos_task_sleep_s(10);
+
+/*  	  uint8_t done = 0;
+    ql_nvm_fwrite("prov_done",&done,sizeof(done),1);  */
+	//ql_rtos_task_sleep_s(10);
 	if(prov_is_done())
 	{
 		QL_MQTT_LOG("done ");

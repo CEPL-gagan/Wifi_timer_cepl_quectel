@@ -24,7 +24,7 @@ WHEN              WHO         WHAT, WHERE, WHY
 
 #ifndef _I2C_DEMO_H
 #define _I2C_DEMO_H
-
+#include "log_manager.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -55,7 +55,7 @@ typedef void * ql_task_t;
 /*===========================================================================
  * Functions
  ===========================================================================*/
-
+rtc_time_t rtc_get_date_time(void);
 void ql_i2c_demo_init(void);
 
 

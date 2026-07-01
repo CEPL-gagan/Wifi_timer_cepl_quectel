@@ -31,9 +31,10 @@ WHEN        WHO            WHAT, WHERE, WHY
 #ifdef __cplusplus
 		extern "C" {
 #endif
-		
-		
-		
+#include "ql_api_rtc.h"	
+#include <time.h>
+extern ql_rtc_time_t time_for_rtc;
+extern volatile bool ntp_time_valid;
 		/*========================================================================
 		 *	function Definition
 		 *========================================================================*/

@@ -28,6 +28,7 @@ Note: Don't delete BT firmware from the file system
 #include "ql_power.h"
 #include "ql_api_dev.h"
 
+
 #define QL_BLE_GATT_LOG_LEVEL         	            QL_LOG_LEVEL_INFO
 #define QL_BLE_GATT_LOG(msg, ...)	                QL_LOG(QL_BLE_GATT_LOG_LEVEL, "ql_BT_GATT_DEMO", msg, ##__VA_ARGS__)
 #define QL_BLE_GATT_LOG_PUSH(msg, ...)	            QL_LOG_PUSH("ql_BT_GATT_DEMO", msg, ##__VA_ARGS__)
@@ -385,7 +386,7 @@ static ql_errcode_bt_e ql_ble_demo_set_name()
 {
     ql_errcode_bt_e ret;
     //save changed ble name
-
+    
     ret = ql_bt_ble_set_localname(ble_name);
     if (ret == QL_BT_SUCCESS)
     {
@@ -1188,7 +1189,18 @@ ql_errcode_bt_e ql_ble_gatt_server_handle_event()
                     {
                         case 20:
                             QL_BLE_GATT_LOG("recv chara 0x05 data");
-                            
+                            //strcpy(g_ble_name,(const char*)ble_data->data);//if null terminated
+                            size_t len = ble_data->len;
+                            if (len >= sizeof(g_ble_name))
+                                len = sizeof(g_ble_name) - 1;
+                            memcpy(g_ble_name, ble_data->data, len);
+                            g_ble_name[len] = '\0';
+                            int ret;
+                            ret = ql_nvm_fwrite("ble",g_ble_name,sizeof(g_ble_name),1);
+	                        if(ret<=0)
+                            {
+                                QL_BLE_GATT_LOG("error saving ble name");
+                            }
                             break;
 
                         case 22:
@@ -1531,6 +1543,8 @@ QlOSStatus ql_ble_gatt_server_demo_init(void)
 #if QL_BLE_DEMO_LOW_POWER_USE
     bt_ble_power_lock = ql_lpm_wakelock_create("bt_ble", strlen("bt_ble"));
 #endif
+    strcpy((char*)ble_name.name,g_ble_name);
+    QL_BLE_GATT_LOG("ble_name = %s",ble_name.name);
 	err = ql_rtos_task_create(&ble_demo_task, BT_BLE_DEMO_TASK_STACK_SIZE, BT_BLE_DEMO_TASK_PRIO, "gatt_server", ql_ble_gatt_server_demo_task_pthread, NULL, BT_BLE_DEMO_TASK_EVENT_CNT);
 	
     return err;
@@ -2628,6 +2642,7 @@ QlOSStatus ql_ble_gatt_client_demo_init(void)
 #if QL_BLE_DEMO_LOW_POWER_USE
     bt_ble_power_lock = ql_lpm_wakelock_create("bt_ble", strlen("bt_ble"));
 #endif
+
 	err = ql_rtos_task_create(&ble_demo_task, BT_BLE_DEMO_TASK_STACK_SIZE, BT_BLE_DEMO_TASK_PRIO, "gatt_client", ql_ble_gatt_client_demo_task_pthread, NULL, BT_BLE_DEMO_TASK_EVENT_CNT);
 	
     return err;

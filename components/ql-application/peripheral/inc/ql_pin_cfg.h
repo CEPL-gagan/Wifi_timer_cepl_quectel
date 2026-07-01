@@ -144,10 +144,19 @@ extern "C" {
 //for gpio/gpio_int demo
 #define PIN_MOTOR_OUT                       QUEC_PIN_DNAME_CAMERA_REF_CLK
 #define GPIO_MOTOR_OUT_NUM                  GPIO_20
+#define PIN_FAULT_OUT                       QUEC_PIN_DNAME_SPI_CAMERA_SI_0
+#define GPIO_FAULT_NUM                      GPIO_21
 #define PIN_LOW_LEVEL                       QUEC_PIN_DNAME_AP_JTAG_TDI
 #define GPIO_LOW_LEVEL_NUM                  GPIO_11
+#define PIN_ITRIG                           QUEC_PIN_DNAME_CAMERA_PWDN
+#define GPIO_ITRIG_NUM                      GPIO_19
 #define PIN_IGN_ON                          QUEC_PIN_DNAME_GPIO_8
 #define GPIO_IGN_ON_NUM                     GPIO_8
+#define PIN_ULS1                            QUEC_PIN_DNAME_AP_JTAG_TDO
+#define GPIO_ULS1_NUM                       GPIO_12
+#define PIN_ULS2                            QUEC_PIN_DNAME_AP_JTAG_TMS
+#define GPIO_ULS2_NUM                       GPIO_10
+
 
 #define QL_TEST1_PIN_GPIO0                  QUEC_PIN_DNAME_GPIO_0
 #define QL_TEST1_PIN_GPIO0_FUNC_GPIO        0

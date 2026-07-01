@@ -27,7 +27,7 @@ WHEN        WHO            WHAT, WHERE, WHY
 #ifndef MQTT_DEMO_H
 #define MQTT_DEMO_H
 		
-		
+#include "log_manager.h"
 #ifdef __cplusplus
 		extern "C" {
 #endif
@@ -39,6 +39,7 @@ typedef enum {
     PROV_STATE_DONE,            // permanent cert saved, ready to reconnect
     PROV_STATE_FAILED,
 } prov_state_t;
+
 bool prov_is_done(void);
 void prov_init(void);
 void prov_start(void);

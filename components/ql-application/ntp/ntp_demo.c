@@ -20,7 +20,7 @@ WHEN              WHO         WHAT, WHERE, WHY
 #include <string.h>
 #include <stdlib.h>
 #include <stdint.h>
-#include <time.h>
+
 
 #include "ql_api_osi.h"
 #include "ql_api_nw.h"
@@ -28,7 +28,8 @@ WHEN              WHO         WHAT, WHERE, WHY
 #include "ql_log.h"
 #include "ql_api_datacall.h"
 #include "ql_ntp_client.h"
-#include "ql_api_rtc.h"
+//#include "ql_api_rtc.h"
+#include "ntp_demo.h"
 
 #define QL_NTP_LOG_LEVEL	            QL_LOG_LEVEL_INFO
 #define QL_NTP_LOG(msg, ...)			QL_LOG(QL_NTP_LOG_LEVEL, "ql_NTP_DEMO", msg, ##__VA_ARGS__)
@@ -38,30 +39,34 @@ static ql_task_t ntp_task = NULL;
 
 static ntp_client_id  ntp_cli_id = 0;
 static ql_sem_t  ntp_semp;
-
+ql_rtc_time_t time_for_rtc;
+ volatile bool ntp_time_valid = false;
 static void ntp_result_cb(ntp_client_id     cli_id, int result, struct tm *sync_time, void *arg)
 {
-    ql_rtc_time_t time;
+   // ql_rtc_time_t time;
 	if(ntp_cli_id != cli_id)
 		return;
 
 	if(result == QL_NTP_SUCCESS){
 		char time_str[256] = {0};
-
-		snprintf(time_str, 256, "%04d/%02d/%02d,%02d:%02d:%02d",sync_time->tm_year + 1900, sync_time->tm_mon + 1, sync_time->tm_mday,
-                       sync_time->tm_hour, sync_time->tm_min, sync_time->tm_sec);
+		time_t t = mktime(sync_time);
+		t += 19800; 
+		struct tm *ist=gmtime(&t);
+		snprintf(time_str, 256, "%04d/%02d/%02d,%02d:%02d:%02d",ist->tm_year + 1900, ist->tm_mon + 1, ist->tm_mday,
+                       ist->tm_hour, ist->tm_min, ist->tm_sec);
 		QL_NTP_LOG("ntp sync time:%s", time_str);
-	    time.tm_year = sync_time->tm_year+ 1900;
-	    time.tm_mon  = sync_time->tm_mon + 1;
-	    time.tm_mday = sync_time->tm_mday;
-	    time.tm_wday = sync_time->tm_wday;
-	    time.tm_hour = sync_time->tm_hour;
-	    time.tm_min  = sync_time->tm_min;
-	    time.tm_sec  = sync_time->tm_sec;
-		if(ql_rtc_set_time(&time) != QL_RTC_SUCCESS)
+	    time_for_rtc.tm_year = ist->tm_year+ 1900;
+	    time_for_rtc.tm_mon  = ist->tm_mon + 1;
+	    time_for_rtc.tm_mday = ist->tm_mday;
+	    time_for_rtc.tm_wday = ist->tm_wday;
+	    time_for_rtc.tm_hour = ist->tm_hour;
+	    time_for_rtc.tm_min  = ist->tm_min;
+	    time_for_rtc.tm_sec  = ist->tm_sec;
+		if(ql_rtc_set_time(&time_for_rtc) != QL_RTC_SUCCESS)
 		{
 			QL_NTP_LOG("ntp set RTC time failed");
 		}
+		 ntp_time_valid = true;
 	}else{
 		QL_NTP_LOG("ntp sync failed :%d", result);
 	}
@@ -133,7 +138,7 @@ static void ntp_app_thread(void * arg)
 		sync_option.sim_id = 0;
 		sync_option.retry_cnt = 3;
 		sync_option.retry_interval_tm = 60;
-
+		
 		ntp_cli_id = ql_ntp_sync("ntp.aliyun.com", &sync_option, ntp_result_cb, NULL, &error_num);
 		
 		if(ntp_cli_id != 0){

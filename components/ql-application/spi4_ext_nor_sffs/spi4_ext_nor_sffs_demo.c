@@ -41,7 +41,7 @@ WHEN              WHO         WHAT, WHERE, WHY
 #endif
 
 
-#define QL_CUR_SPI_PORT             QL_SPI_PORT1
+/* #define QL_CUR_SPI_PORT             QL_SPI_PORT1
 #define QL_CUR_SPI_CS_PIN           QL_CUR_SPI1_CS_PIN
 #define QL_CUR_SPI_CS_FUNC          QL_CUR_SPI1_CS_FUNC
 #define QL_CUR_SPI_CS_GPIO_FUNC     0
@@ -51,8 +51,8 @@ WHEN              WHO         WHAT, WHERE, WHY
 #define QL_CUR_SPI_DO_FUNC          QL_CUR_SPI1_DO_FUNC
 #define QL_CUR_SPI_DI_PIN           QL_CUR_SPI1_DI_PIN
 #define QL_CUR_SPI_DI_FUNC          QL_CUR_SPI1_DI_FUNC
+ */
 
-/*
 #define QL_CUR_SPI_PORT             QL_SPI_PORT2
 #define QL_CUR_SPI_CS_PIN           QL_CUR_SPI2_CS_PIN
 #define QL_CUR_SPI_CS_FUNC          QL_CUR_SPI2_CS_FUNC
@@ -62,7 +62,7 @@ WHEN              WHO         WHAT, WHERE, WHY
 #define QL_CUR_SPI_DO_FUNC          QL_CUR_SPI2_DO_FUNC
 #define QL_CUR_SPI_DI_PIN           QL_CUR_SPI2_DI_PIN
 #define QL_CUR_SPI_DI_FUNC          QL_CUR_SPI2_DI_FUNC
-*/
+
 
 /*========================================================================
 *  Type Definition
@@ -166,7 +166,7 @@ static void ql_spi4_ext_nor_sffs_demo_task_pthread(void *ctx)
     //If you use the default parameters, you can initialize it with ql_spi_nor_init
     //ret = ql_spi_nor_init(QL_SPI_PORT2, QL_SPI_CLK_26MHZ);
     nor_config.port = QL_CUR_SPI_PORT;
-    nor_config.spiclk = QL_SPI_CLK_25MHZ;
+    nor_config.spiclk = QL_SPI_CLK_5MHZ;
     nor_config.input_sel = QL_SPI_DI_1;
     nor_config.transmode = QL_SPI_DIRECT_POLLING;
     //nor_config.transmode = QL_SPI_DMA_POLLING;
@@ -176,6 +176,7 @@ static void ql_spi4_ext_nor_sffs_demo_task_pthread(void *ctx)
     //nor_config.cs_gpio = GPIO_10;
     //nor_config.release_flag = QL_SPI_RELEASE;
     ret = ql_spi_nor_init_ext(nor_config);
+    QL_SPI4_EXTNSFFS_LOG("ret %d ",ret);
     if (ret != QL_SPI_FLASH_SUCCESS)
     {
         goto SPI_EXIT;

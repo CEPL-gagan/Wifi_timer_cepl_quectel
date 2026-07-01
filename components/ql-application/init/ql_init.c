@@ -36,7 +36,10 @@ WHEN              WHO         WHAT, WHERE, WHY
 #define QL_APP_FEATURE_BT
 #define QL_APP_FEATURE_BLE_GATT
 #define QL_APP_FEATURE_MQTT
-
+#define QL_APP_FEATURE_SPI4_EXT_NOR_SFFS
+#define QL_APP_FEATURE_NTP
+//#define QL_APP_FEATURE_RTC
+#define QL_APP_FEATURE_I2C
 #ifdef QL_APP_FEATURE_USB
 #include "usb_demo.h"
 #endif
@@ -531,7 +534,7 @@ static void ql_init_demo_thread(void *param)
 	//ql_ping_app_init();
 #endif
 #ifdef QL_APP_FEATURE_NTP
-	//ql_ntp_app_init();
+	ql_ntp_app_init();
 #endif
 #ifdef QL_APP_FEATURE_LBS
 	//ql_lbs_app_init();
@@ -594,7 +597,7 @@ static void ql_init_demo_thread(void *param)
 #endif
 
 #ifdef QL_APP_FEATURE_SPI4_EXT_NOR_SFFS
-    //ql_spi4_ext_nor_sffs_demo_init();
+    ql_spi4_ext_nor_sffs_demo_init();
 #endif
 
 #ifdef QL_APP_FEATURE_SPI6_EXT_NOR
@@ -631,7 +634,7 @@ static void ql_init_demo_thread(void *param)
 #endif
 
 #ifdef QL_APP_FEATURE_RTC
-    //ql_rtc_app_init();
+    ql_rtc_app_init();
 #endif
 
 #ifdef QL_APP_FEATURE_USB_CHARGE
@@ -674,7 +677,7 @@ static void ql_init_demo_thread(void *param)
 #ifdef QL_APP_FEATURE_I2C
     /*因为i2c通过camera来演示功能，所以打开i2c demo时不可同时打开camera demo*/
     /*because I2C uses the camera as a demonstration, so i2c demo can not be opened when the camera demo open */
-    //ql_i2c_demo_init();      
+    ql_i2c_demo_init();      
 #endif
 
 #ifdef QL_APP_FEATURE_USBNET
@@ -764,7 +767,17 @@ static void ql_init_demo_thread(void *param)
 
     ql_rtos_task_delete(NULL);
 }
-
+void read_ble_name()
+{
+    int ret;
+	ret = ql_nvm_fread("ble",g_ble_name,sizeof(g_ble_name),1); 
+	if(ret<=0)
+	{
+		QL_INIT_LOG("error reading ble name");
+		strlcpy(g_ble_name, "esp32", sizeof(g_ble_name));
+	}
+	QL_INIT_LOG("ble name %s",g_ble_name);
+}
 int appimg_enter(void *param)
 {
 	QlOSStatus err = QL_OSI_SUCCESS;
@@ -787,7 +800,7 @@ int appimg_enter(void *param)
 
     /*Caution: GPIO pin must be initialized here, otherwise the pin status cannot be determined*/
     ql_pin_cfg_init();
-	
+    read_ble_name();
     err = ql_rtos_task_create(&ql_init_task, 1024*4, APP_PRIORITY_NORMAL, "ql_init", ql_init_demo_thread, NULL, 1);
 	if(err != QL_OSI_SUCCESS)
     {

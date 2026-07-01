@@ -25,7 +25,11 @@ WHEN              WHO         WHAT, WHERE, WHY
 
 //备注:mount_start_addr、mount_size、pb_size和eb_size参数调整后都需要重新格式化,否则会出现不确定的异常
 //Note: The mount_start_addr, mount_size, pb_size, and eb_size parameters must be reformatted after they are adjusted. Otherwise, uncertain exceptions may occur.
-
+#define DISABLE_GD25LE64E_C
+#define DISABLE_XM25QU64B
+#define DISABLE_XM25QU128C
+#define DISABLE_W25Q64JWSSIM
+#define DISABLE_W25Q256JWFQ
 /* 4-line SPI NOR Flash supported model list,can add by yourself*/
 static quec_spi_nor_flash_info_s quec_spi_nor_flash_props[] = 
 {
@@ -90,6 +94,18 @@ static quec_spi_nor_flash_info_s quec_spi_nor_flash_props[] =
         .mount_size = 0x2000000,
         .pb_size = 0x400,           //256mbits容量，愿意空间换时间，加快扫描块的时间。块变大，数量变少，因此时间变快。
         .eb_size = 0x1000,          //可以调整此值为0x8000(32KB)来缩短格式化挂载的时间,但是文件系统分区(即mount_start_addr和mount_size)需要eb_size对齐
+    },
+#endif
+#ifndef DISABLE_W25Q32JV
+    {
+        // W25Q32JV / W25Q32JV55
+        .mid = 0x1640ef,
+        .capacity = 0x400000,   // 32 Mbit = 4 MB
+        .mode = QUEC_NOR_FLASH_MODE_8BIT,
+        .mount_start_addr = 0x0000000,
+        .mount_size = 0x400000,
+        .pb_size = 0x200,
+        .eb_size = 0x1000,
     },
 #endif
 };
