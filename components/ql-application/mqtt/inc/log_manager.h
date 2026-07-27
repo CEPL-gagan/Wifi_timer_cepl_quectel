@@ -53,7 +53,12 @@ typedef struct {
     uint16_t  res_pause;
     uint16_t  res_monitor1;
     uint16_t  res_monitor2;
+    double lat;
+    double lon;
 } log_entry_t;
+
+double sender_lat;
+double sender_lon;
 
 typedef enum {
     LOG_RUN_START   = 0x01,

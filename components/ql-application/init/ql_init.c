@@ -33,6 +33,7 @@ WHEN              WHO         WHAT, WHERE, WHY
 #include "ql_sim_demo.h"
 #include "power_demo.h"
 #include "ql_api_dev.h"
+
 #define QL_APP_FEATURE_BT
 #define QL_APP_FEATURE_BLE_GATT
 #define QL_APP_FEATURE_MQTT
@@ -40,6 +41,9 @@ WHEN              WHO         WHAT, WHERE, WHY
 #define QL_APP_FEATURE_NTP
 //#define QL_APP_FEATURE_RTC
 #define QL_APP_FEATURE_I2C
+#define QL_APP_FEATURE_GNSS
+#define QL_APP_FEATURE_HTTP_FOTA
+
 #ifdef QL_APP_FEATURE_USB
 #include "usb_demo.h"
 #endif
@@ -575,7 +579,7 @@ static void ql_init_demo_thread(void *param)
 #endif
 
 #ifdef QL_APP_FEATURE_GNSS
-    //ql_gnss_app_init();
+    ql_gnss_app_init();
 #endif
 
 #ifdef QL_APP_FEATURE_FILE_ZIP
@@ -614,7 +618,7 @@ static void ql_init_demo_thread(void *param)
 #endif
 
 #ifdef QL_APP_FEATURE_HTTP_FOTA
-	//ql_fota_http_app_init();
+	ql_fota_http_app_init();
 #endif
 
 #ifdef QL_APP_FEATURE_FTP_FOTA

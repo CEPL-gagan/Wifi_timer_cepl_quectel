@@ -30,6 +30,7 @@ WHEN              WHO         WHAT, WHERE, WHY
 #include "ql_ssl.h"
 #include "cJSON.h"
 #include "I2C_demo.h"
+#include "spi4_ext_nor_sffs_demo.h"
 
 #define QL_MQTT_LOG_LEVEL	            QL_LOG_LEVEL_INFO
 #define QL_MQTT_LOG(msg, ...)			QL_LOG(QL_MQTT_LOG_LEVEL, "ql_MQTT", msg, ##__VA_ARGS__)
@@ -105,8 +106,9 @@ struct mqtt_connect_client_info_t  client_info = {0};
 int is_user_onenet = 0;
 uint16_t sim_cid;
 char g_ble_name[32] = "tester";
-
-
+log_entry_t e;
+extern double sender_lat;
+extern double sender_lon;
 #if USE_CRT_BUFFER
 char *root_ca_crt_buffer="-----BEGIN CERTIFICATE-----\r\n\
 MIIDQTCCAimgAwIBAgITBmyfz5m/jAo54vB4ikPmljZbyjANBgkqhkiG9w0BAQsF\r\n\
@@ -209,15 +211,15 @@ static void mqtt_connect_result_cb(mqtt_client_t *client, void *arg, mqtt_connec
 
 static void mqtt_requst_result_cb(mqtt_client_t *client, void *arg,int err)
 {
-	QL_MQTT_LOG("err: %d", err);
-	
+	QL_MQTT_LOG("err mqtt_requst_result_cb: %d", err);
 	ql_rtos_semaphore_release(mqtt_semp);
 }
 
 static void mqtt_inpub_data_cb(mqtt_client_t *client, void *arg, int pkt_id, const char *topic, const unsigned char *payload, unsigned short payload_len)
 {
  	if (!prov_is_done()) {
-	    if (prov_handle_data(topic, payload, payload_len)) {
+	    if (prov_handle_data(topic, payload, payload_len)) 
+		{
 
 	        // Check if provisioning just completed this call
 			
@@ -650,7 +652,9 @@ void prov_start()
         "\"rt\":%d,"
         "\"pt\":%d,"
         "\"M1\":%d,"
-        "\"M2\":%d"
+        "\"M2\":%d,"
+        "\"lat\":%f,"
+        "\"lon\":%f"
         "}",
         g_ble_name,
         e->timestamp.hour,
@@ -665,7 +669,9 @@ void prov_start()
         e->res_run,
         e->res_pause,
         e->res_monitor1,
-        e->res_monitor2
+        e->res_monitor2,
+		e->lat,
+		e->lon
     );
 
     return buf;
@@ -674,13 +680,14 @@ void prov_start()
 // ── Flush task — publishes unsent entries one by one ─────────────────────────
 static void mqtt_flush_task(void *arg)
 {
+
     // Mutex prevents two flush tasks running simultaneously
 /*     if (ql_rtos_semaphore_wait(g_flush_mutex, 0) != true) {
         QL_MQTT_LOG( "Flush already running — skipping");
          vTaskDelete(NULL);
         return; 
-    } */
-    g_flush_running = true;
+    } */   
+    //g_flush_running = true; //set it outside so that multiple tasks do not get created if context switch happens when g_flush_running is set to true but before the task is created
 	char topic[MQTT_TOPIC_MAX_LEN];
 	const char *thing_name = prov_get_thing_name();				
 	snprintf(topic,sizeof(topic),"device/%s/telemetry",thing_name);						
@@ -688,15 +695,45 @@ static void mqtt_flush_task(void *arg)
 	QL_MQTT_LOG( "Topic length: %d", strlen(topic));
 /* 	log_entry_t e;
 	char *json = build_entry_json(&e, "g_ble_name"); */
-	char *json = build_entry_json(arg, g_ble_name);
+	log_entry_t log;
+
+	while(read_unsent_data(&log))
+	{
+		char *json = build_entry_json(&log, g_ble_name);
+
+		if(json == NULL)
+		{
+			QL_MQTT_LOG("json issue");
+			break;
+		}            
+
+		if(ql_mqtt_publish(&mqtt_cli,topic,json,strlen(json),1,0,mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK)
+		{
+			QL_MQTT_LOG("======wait publish result");
+			ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
+			// MQTT ACK received
+			log_metadata.send_index++;
+			if (log_metadata.send_index >= MAX_RECORDS)
+			{
+				log_metadata.send_index = 0;
+			}
+			QL_MQTT_LOG("send_index SUCCESS = %d", log_metadata.send_index);
+			save_metadata();
+		}
+
+		free(json);
+	}
+/* 	char *json = build_entry_json(arg, g_ble_name);
     if (!json) QL_MQTT_LOG("json issue");
-	if(ql_mqtt_publish(&mqtt_cli, topic, json, strlen(json), 1, 0, mqtt_requst_result_cb,NULL) == MQTTCLIENT_WOUNDBLOCK)
+	int sent_index_update=1;
+	if(ql_mqtt_publish(&mqtt_cli, topic, json, strlen(json), 1, 0, mqtt_requst_result_cb,&sent_index_update) == MQTTCLIENT_WOUNDBLOCK)
 	{
 		QL_MQTT_LOG("======wait publish result");
 		ql_rtos_semaphore_wait(mqtt_semp, QL_WAIT_FOREVER);
 		QL_MQTT_LOG("-----SUCCESS PUBLISHED------");
 		ql_rtos_task_sleep_s(10);
     }
+ */
 
    /*  uint32_t published = 0;
     while (log_has_unsent() && g_mqtt_connected)
@@ -750,7 +787,7 @@ static void mqtt_flush_task(void *arg)
 	ql_rtos_task_sleep_ms(50);
 	ql_rtos_task_delete(mqtt_task_send);
 }
-log_entry_t e;
+
 void mqtt_log_write_and_send(log_event_t event, uint8_t fault_code,
                               uint16_t duration_s, log_settings_t *settings)
 {
@@ -768,11 +805,15 @@ void mqtt_log_write_and_send(log_event_t event, uint8_t fault_code,
     e.res_monitor1  = settings ? settings->monitor_time1 : 0,
     e.res_monitor2  = settings ? settings->monitor_time2 : 0,
 	e.timestamp=rtc_get_date_time();
+	e.lat=sender_lat;
+	e.lon=sender_lon;
+	write_log(&e);
 	QL_MQTT_LOG(
             "Time: %02d:%02d:%02d  Date: %02d/%02d/20%02d  WDay:%d",
             e.timestamp.hour, e.timestamp.min, e.timestamp.sec,
             e.timestamp.day, e.timestamp.month, e.timestamp.year, e.timestamp.weekday);
     if (mqtt_connected && !g_flush_running && g_mqtt_initialized==true) {
+		g_flush_running = true;
 		err = ql_rtos_task_create(&mqtt_task_send, 16*1024, APP_PRIORITY_NORMAL, "MqttSend", mqtt_flush_task, &e, 5);
 		if(err != QL_OSI_SUCCESS)
 		{
@@ -786,7 +827,7 @@ void mqtt_manager_init()
 {
 	//int test_num = 0;
 	int ret = MQTTCLIENT_SUCCESS;		
-	QL_MQTT_LOG("==============mqtt_client_test================\n");
+	QL_MQTT_LOG("==============mqtt_client1234_test================\n");
 	const char *cert_ptr;
     const char *key_ptr;
 	if (prov_is_done()) 

@@ -96,7 +96,7 @@ static quec_spi_nor_flash_info_s quec_spi_nor_flash_props[] =
         .eb_size = 0x1000,          //可以调整此值为0x8000(32KB)来缩短格式化挂载的时间,但是文件系统分区(即mount_start_addr和mount_size)需要eb_size对齐
     },
 #endif
-#ifndef DISABLE_W25Q32JV
+/* #ifndef DISABLE_W25Q32JV
     {
         // W25Q32JV / W25Q32JV55
         .mid = 0x1640ef,
@@ -107,6 +107,18 @@ static quec_spi_nor_flash_info_s quec_spi_nor_flash_props[] =
         .pb_size = 0x200,
         .eb_size = 0x1000,
     },
+#endif */
+#ifndef DISABLE_W25Q32JW
+{
+    // W25Q32JW
+    .mid = 0x1660ef,//iq's jedec 1.8v ic 
+    .capacity = 0x400000,          // 32Mbit = 4MByte
+    .mode = QUEC_NOR_FLASH_MODE_16BIT,
+    .mount_start_addr = 0x0000000,
+    .mount_size = 0x400000,
+    .pb_size = 0x200,              // 512 byte page
+    .eb_size = 0x1000,             // 4KB erase block
+},
 #endif
 };
 

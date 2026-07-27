@@ -182,11 +182,11 @@ static void handle_state_run(app_state_t *set_time)
     if(high==false && low==true && gpio_lvl==1)
     {
        // high=true;
-        g_limit1_signal=true;
+       // g_limit1_signal=true;
         QL_GPIODEMO_LOG( "LS1 signal received");
         low=false;
         high=false;
-       // g_cycle_m1_secs=0;
+        g_cycle_m1_secs=0;
     }
     ql_gpio_get_level(GPIO_ULS2_NUM, &gpio_lvl);
     if(low2==false && high2==false &&  gpio_lvl == 0)
@@ -197,17 +197,17 @@ static void handle_state_run(app_state_t *set_time)
     if(high2==false && low2==true && gpio_lvl==1)
     {
        // high2=true;
-        g_limit2_signal=true;
+       // g_limit2_signal=true;
         QL_GPIODEMO_LOG( "LS2 signal received");
         low2=false;
         high2=false;
-      //  g_cycle_m2_secs=0;
+        g_cycle_m2_secs=0;
     }
     
-    if(g_monitor_secs1>0 &&g_cycle_m1_secs>=g_monitor_secs1)
+    if(g_monitor_secs1>0 && g_cycle_m1_secs>=g_monitor_secs1)
     {
-        if(!g_limit1_signal )
-        {
+/*         if(!g_limit1_signal )
+        { */
             QL_GPIODEMO_LOG( "LS1 timeout to fault");
             g_state  = state_fault;      
             ql_gpio_set_level(GPIO_MOTOR_OUT_NUM, LVL_LOW);     
@@ -220,21 +220,21 @@ static void handle_state_run(app_state_t *set_time)
             }	
             fault_once=true;		
             return;
-        }
-        else
+      //  }
+/*         else
         {            
             g_limit1_signal=false;
             g_cycle_m1_secs=0;
             low=false;//remove if chandru's logic is correct
             high=false;
             QL_GPIODEMO_LOG( "LS1 round next cycle");
-        }
+        } */
     }
 
     if(g_monitor_secs2>0 && g_cycle_m2_secs>=g_monitor_secs2)
     {
-        if (!g_limit2_signal) 
-        {
+/*         if (!g_limit2_signal) 
+        { */
             QL_GPIODEMO_LOG( "LS2 timeout to fault");
             g_state  = state_fault;      
             ql_gpio_set_level(GPIO_MOTOR_OUT_NUM, LVL_LOW);    
@@ -247,15 +247,15 @@ static void handle_state_run(app_state_t *set_time)
             }
             fault_once=true;		
             return;
-        }
-        else
+    //    }
+ /*        else
         {
             g_limit2_signal=false;
             g_cycle_m2_secs=0;
-/*             low2=false;//remove if chandru's logic is correct
-            high2=false; */
+             low2=false;//remove if chandru's logic is correct
+            high2=false; 
             QL_GPIODEMO_LOG( "LS2 round next cycle");
-        }
+        } */
     }
 
 

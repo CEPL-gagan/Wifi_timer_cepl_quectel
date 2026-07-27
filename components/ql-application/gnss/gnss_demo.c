@@ -28,6 +28,8 @@ Note: Don't delete GNSS firmware from the file system
 #include "gnss_demo.h"
 
 #include "ql_uart.h"
+
+#include "log_manager.h"
 /*===========================================================================
  * Macro Definition
  ===========================================================================*/
@@ -207,9 +209,10 @@ static void ql_gnss_demo_thread(void *param)
                    }
                    memset(nmea_buff, 0, sizeof(nmea_buff));
                    memcpy(nmea_buff, start, jmin(sizeof(nmea_buff)-1, end-start-1));
-                   QL_GNSSDEMO_LOG("%s\r\n", nmea_buff);       
+                  // QL_GNSSDEMO_LOG("%s\r\n", nmea_buff);       
                    /* nmea string parse */
                    nmea = nmea_parse(start, end-start+1, 1);
+
                    if (nmea)
                    {
                            ret=nmea_value_update(nmea, &g_gps_data);
@@ -1084,32 +1087,32 @@ struct nmea_s* nmea_parse(char *sentence, int length, int check_checksum)
 	{
 		case NMEA_GGA:
 		{
-			ret = nmea_parse_gga(nmea, val_string);
+/* 			ret = nmea_parse_gga(nmea, val_string);
 			if(ret)
 			{
 				nmea_dbg_log("nmea_parse_gga failed. \r\n");
 				goto _error;
-			}
+			} */
 		}
 		break;
 		case NMEA_GSA:
 		{
-			ret = nmea_parse_gsa(nmea, val_string);
+/* 			ret = nmea_parse_gsa(nmea, val_string);
 			if(ret)
 			{
 				nmea_dbg_log("nmea_parse_gsa failed. \r\n");
 				goto _error;
-			}
+			} */
 		}
 		break;
 		case NMEA_GSV:
 		{
-			ret = nmea_parse_gsv(nmea, val_string);
+/* 			ret = nmea_parse_gsv(nmea, val_string);
 			if(ret)
 			{
 				nmea_dbg_log("nmea_parse_gsv failed. \r\n");
 				goto _error;
-			}
+			} */
 		}
 		break;
 		case NMEA_RMC:
@@ -1523,17 +1526,21 @@ int nmea_value_update(struct nmea_s *nmea, ql_gnss_data_t *gps_data)
                 {
                    //gnss_operation_param.gnss_state= GNSS_FIX;
                    //nmea_dbg_log("GNSS_FIX \r\n");
-                     ql_gnss_apflash_cycle_update(APFLASH_FIXOK);   
+                    ql_gnss_apflash_cycle_update(APFLASH_FIXOK);   
                 }
                 else
                 {
                    //gnss_operation_param.gnss_state= GNSS_POSITIONING;
                    //nmea_dbg_log("GNSS_POSITIONING \r\n");
-                     ql_gnss_apflash_cycle_update(APFLASH_POSITIONING); 
+                    ql_gnss_apflash_cycle_update(APFLASH_POSITIONING); 
                 }
                 gps_data->longitude = rmc->longitude.degrees + (rmc->longitude.minutes / 60);
+				nmea_dbg_log("longitude=%f\r\n", gps_data->longitude);
                 gps_data->longitude_cardinal = rmc->longitude.cardinal;
                 gps_data->latitude = rmc->latitude.degrees + (rmc->latitude.minutes / 60);
+				sender_lat = gps_data->latitude;
+				sender_lon = gps_data->longitude;
+				nmea_dbg_log("latitude=%f \r\n", gps_data->latitude);
                 gps_data->latitude_cardinal = rmc->latitude.cardinal;
                 gps_data->heading = rmc->course;
                 gps_data->gps_speed = rmc->speed * KNOTS_CONVERSION_FACTOR;
@@ -1547,6 +1554,7 @@ int nmea_value_update(struct nmea_s *nmea, ql_gnss_data_t *gps_data)
             }
         break;
         case NMEA_GSV:
+		break;
             gsv = (struct nmea_gpgsv_s*)nmea->data;
             if(gsv)
             {
@@ -1593,6 +1601,7 @@ int nmea_value_update(struct nmea_s *nmea, ql_gnss_data_t *gps_data)
             }
         break;
         case NMEA_GGA:
+		break;
             gga = (struct nmea_gpgga_s*)nmea->data;
 			
             if(gga != NULL)
@@ -1605,6 +1614,7 @@ int nmea_value_update(struct nmea_s *nmea, ql_gnss_data_t *gps_data)
             }
         break;
         case NMEA_GSA:
+		break;
             gsa = (struct nmea_gpgsa_s*)nmea->data;
             if(gsa != NULL)
             {

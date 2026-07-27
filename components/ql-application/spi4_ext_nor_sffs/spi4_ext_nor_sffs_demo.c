@@ -27,6 +27,7 @@ WHEN              WHO         WHAT, WHERE, WHY
 #include "ql_app_feature_config.h"
 #include "ql_api_dev.h"
 
+
 /*===========================================================================
  *  Macro Definition
  ===========================================================================*/
@@ -34,6 +35,7 @@ WHEN              WHO         WHAT, WHERE, WHY
 #define QL_SPI4_EXTNSFFS_LOG_LEVEL	            QL_LOG_LEVEL_INFO
 #define QL_SPI4_EXTNSFFS_LOG(msg, ...)			QL_LOG(QL_SPI4_EXTNSFFS_LOG_LEVEL, "ql_SPI4_SFFS_DEMO", msg, ##__VA_ARGS__)
 #define QL_SPI4_EXTNSFFS_LOG_PUSH(msg, ...)	QL_LOG_PUSH("ql_SPI4_SFFS_DEMO", msg, ##__VA_ARGS__)
+#define QL_APP_FEATURE_FILE
 
 #ifdef QL_APP_FEATURE_FILE
 #define QL_SPI4_EXTNSFFS_FILE_PATH              "EXNSFFS:test.txt"
@@ -67,8 +69,9 @@ WHEN              WHO         WHAT, WHERE, WHY
 /*========================================================================
 *  Type Definition
 *========================================================================*/
-
-
+long offset,offset_read;//for storing and reading the offset of the file to write and read from
+int fd_write = 0;
+int fd_read = 0;
 /*===========================================================================
  *  Variate
  ===========================================================================*/
@@ -143,17 +146,64 @@ ql_task_t spi4_ext_nor_sffs_demo_task = NULL;
     
     return true;
 }
+void save_metadata(void)
+{
+    int ret;
+    ret = ql_nvm_fwrite("metadata",&log_metadata,sizeof(log_metadata),1);
+    if(ret < 0)
+    {
+        QL_SPI4_EXTNSFFS_LOG("metadata save failed\r\n");
+    }
+}
+void load_metadata(void)
+{
+    int ret;
+    ret = ql_nvm_fread("metadata",&log_metadata,sizeof(log_metadata),1);
+    if(ret < 0)
+    {
+        QL_SPI4_EXTNSFFS_LOG("metadata not found, using defaults\r\n");
+        log_metadata.write_index = 0;
+        log_metadata.send_index = 0;
+    }
+}
+
+bool read_unsent_data(log_entry_t *log)
+{
+    fd_read = ql_fopen(QL_SPI4_EXTNSFFS_FILE_PATH, "rb");    
+    ql_fseek(fd_read, offset_read, SEEK_SET);
+    int ret = ql_fread(log, sizeof(log_entry_t), 1, fd_read);
+    offset_read += sizeof(log_entry_t);
+    if (offset_read >= MAX_RECORDS)
+    {
+        log_metadata.send_index = 0;
+        offset_read = log_metadata.send_index * sizeof(log_entry_t);    
+        ql_fseek(fd_read, offset_read, SEEK_SET);
+        ret = ql_fread(log, sizeof(log_entry_t), 1, fd_read);
+        offset_read += sizeof(log_entry_t);    
+    }
+    ql_fclose(fd_read);
+    if(ret != sizeof(log_entry_t))
+    {
+        return false;      
+    }
+
+    return true;
+}
+
 static void ql_spi4_ext_nor_sffs_demo_task_pthread(void *ctx)
 {
     QlOSStatus err = 0;
-    ql_errcode_spi4_extnsffs_e sffs_ret = QL_SPI4_EXT_NOR_SFFS_SUCCESS;
+ //   ql_errcode_spi4_extnsffs_e sffs_ret = QL_SPI4_EXT_NOR_SFFS_SUCCESS;
     ql_errcode_spi_nor_e ret = QL_SPI_FLASH_SUCCESS;
-    ql_spi_nor_config_s nor_config = {0};
+    load_metadata();
+    offset = log_metadata.write_index * sizeof(log_entry_t);
+    offset_read = log_metadata.send_index * sizeof(log_entry_t);
+  //  ql_spi_nor_config_s nor_config = {0};
 #ifdef QL_APP_FEATURE_FILE
-    int fd = 0;
-    int64 file_err = 0;
-    char buffer[100] = {0};
-    char *str = QL_SPI4_EXTNSFFS_TEST_STR;
+  
+   // int64 file_err = 0;
+   // char buffer[100] = {0};
+   // char *str = QL_SPI4_EXTNSFFS_TEST_STR;
     int64 free_size = 0;
 #endif
     //step 1:spi pin init
@@ -164,19 +214,20 @@ static void ql_spi4_ext_nor_sffs_demo_task_pthread(void *ctx)
     
     //step 2:spi nor flash config
     //If you use the default parameters, you can initialize it with ql_spi_nor_init
-    //ret = ql_spi_nor_init(QL_SPI_PORT2, QL_SPI_CLK_26MHZ);
-    nor_config.port = QL_CUR_SPI_PORT;
-    nor_config.spiclk = QL_SPI_CLK_5MHZ;
+    ret = ql_spi_nor_init(QL_SPI_PORT2, QL_SPI_CLK_5MHZ);
+  /*  nor_config.port = QL_CUR_SPI_PORT;
+    nor_config.spiclk = QL_SPI_CLK_3_125MHZ;
     nor_config.input_sel = QL_SPI_DI_1;
     nor_config.transmode = QL_SPI_DIRECT_POLLING;
     //nor_config.transmode = QL_SPI_DMA_POLLING;
-    nor_config.cs = QL_SPI_CS0;
+    nor_config.cs = QL_SPI_CS1;
+    */
     //使用CPIO的方式来控制SPI CS引脚。注意，CS引脚需要配置为GPIO功能
     //nor_config.cs = QL_SPI_GPIO;
     //nor_config.cs_gpio = GPIO_10;
     //nor_config.release_flag = QL_SPI_RELEASE;
-    ret = ql_spi_nor_init_ext(nor_config);
-    QL_SPI4_EXTNSFFS_LOG("ret %d ",ret);
+   // ret = ql_spi_nor_init_ext(nor_config);
+    QL_SPI4_EXTNSFFS_LOG("ret2 %d ",ret);
     if (ret != QL_SPI_FLASH_SUCCESS)
     {
         goto SPI_EXIT;
@@ -205,44 +256,30 @@ static void ql_spi4_ext_nor_sffs_demo_task_pthread(void *ctx)
     free_size = ql_fs_free_size("EXNSFFS:");
     QL_SPI4_EXTNSFFS_LOG("fs free_size :%d", free_size);
 
-    fd = ql_fopen(QL_SPI4_EXTNSFFS_FILE_PATH, "wb+");
-    if(fd < 0)
+    QFILE fd1 = ql_fopen(QL_SPI4_EXTNSFFS_FILE_PATH, "rb");
+    ql_frewind(fd1);
+    log_entry_t log;
+
+while (1)
+{
+
+    int ret = ql_fread(&log, sizeof(log_entry_t), 1, fd1);
+
+    if (ret != sizeof(log_entry_t))
     {
-        QL_SPI4_EXTNSFFS_LOG("open file failed");
-        file_err = fd;
-        goto exit;
-    }
-    
-    file_err = ql_fwrite(str, strlen(str) + 1, 1, fd);   //strlen not include '\0'
-    if(file_err < 0)
-    {
-        QL_SPI4_EXTNSFFS_LOG("write file failed");
-        ql_fclose(fd);
-        goto exit;
-    }
-    
-    file_err = ql_frewind(fd);
-    if(file_err < 0)
-    {
-        QL_SPI4_EXTNSFFS_LOG("rewind file failed");
-        ql_fclose(fd);
-        goto exit;
+        // End of file or error
+        break;
     }
 
-    memset(buffer, 0x00, sizeof(buffer));
-    file_err = ql_fread(buffer, strlen(str), 1, fd);
-    if(file_err < 0)
-    {
-        QL_SPI4_EXTNSFFS_LOG("read file failed");
-        ql_fclose(fd);
-        goto exit;
-    }   
-
-    QL_SPI4_EXTNSFFS_LOG("file read result is %s", buffer);
-    ql_fclose(fd); 
-
-    ql_dev_feed_wdt();
-#if 1
+QL_SPI4_EXTNSFFS_LOG(
+            "Time: %02d:%02d:%02d  Date: %02d/%02d/20%02d  WDay:%d ,%f,%f",
+            log.timestamp.hour, log.timestamp.min, log.timestamp.sec,
+            log.timestamp.day, log.timestamp.month, log.timestamp.year, log.timestamp.weekday,log.lat,log.lon);
+    ql_rtos_task_sleep_ms(10);
+}
+ql_fclose(fd1);
+//////////////////////////////////////////////////////////////////////
+#if unmt
     //unmount
     if(ql_spi4_ext_nor_sffs_unmount() != QL_SPI4_EXT_NOR_SFFS_SUCCESS)
     {
@@ -275,11 +312,11 @@ static void ql_spi4_ext_nor_sffs_demo_task_pthread(void *ctx)
     QL_SPI4_EXTNSFFS_LOG("close file");
     goto SPI_EXIT;
 #endif
-exit:	
+/* exit:	
 	if(file_err < 0)
 	{
 		QL_SPI4_EXTNSFFS_LOG("errcode is %x", file_err);
-	}
+	} */
 #endif /* QL_APP_FEATURE_FILE*/
 SPI_EXIT:
     //step 5:release spi interface if you need
@@ -293,7 +330,78 @@ TASK_EXIT:
 	}
 }
 
+void write_log(log_entry_t *log)
+{
+    log_entry_t temp_printer;
+    int64_t file_err=0;
 
+    fd_write = ql_fopen(QL_SPI4_EXTNSFFS_FILE_PATH, "rb+");//ab+ append if file max then error hence maintain a log file size and delete the old one
+    if(fd_write < 0)
+    {
+        fd_write = ql_fopen(QL_SPI4_EXTNSFFS_FILE_PATH, "wb+");
+        if(fd_write<0)
+        {
+            QL_SPI4_EXTNSFFS_LOG("open file failed");
+            return;
+        }
+        
+    }
+        
+    ql_fseek(fd_write, offset, SEEK_SET);    
+    file_err = ql_fwrite(log, sizeof(log_entry_t), 1, fd_write);//+1   //strlen not include '\0'
+    if(file_err < 0)
+    {
+        QL_SPI4_EXTNSFFS_LOG("write file failed");
+        ql_fclose(fd_write);
+        return;
+      //  goto exit;
+    }
+    log_metadata.write_index++;
+    //offset+= sizeof(log_entry_t);
+    if(offset >= MAX_RECORDS)
+    {
+        log_metadata.write_index = 0;
+        offset = log_metadata.write_index * sizeof(log_entry_t);
+        ql_fseek(fd_write, offset, SEEK_SET);    
+        file_err = ql_fwrite(log, sizeof(log_entry_t), 1, fd_write);//+1   //strlen not include '\0'
+        if(file_err < 0)
+        {
+            QL_SPI4_EXTNSFFS_LOG("write file failed");
+            ql_fclose(fd_write);
+            return;
+        //  goto exit;
+        }
+        log_metadata.write_index++;
+        
+    }
+        
+/*     file_err = ql_frewind(fd);
+    if(file_err < 0)
+    {
+        QL_SPI4_EXTNSFFS_LOG("rewind file failed");
+        ql_fclose(fd);
+        return;
+       // goto exit;
+    }
+ */
+    save_metadata();//later change to ->increment write index ,saving can be done at power off time
+
+    ql_fseek(fd_write, offset, SEEK_SET);
+    file_err = ql_fread(&temp_printer, sizeof(log_entry_t), 1, fd_write);
+    if(file_err < 0)
+    {
+        QL_SPI4_EXTNSFFS_LOG("read file failed");
+        ql_fclose(fd_write);
+        return;       
+    }   
+    offset+= sizeof(log_entry_t);
+    QL_SPI4_EXTNSFFS_LOG("Time: %02d:%02d:%02d  Date: %02d/%02d/20%02d  WDay:%d ,%f,%f",
+            temp_printer.timestamp.hour, temp_printer.timestamp.min, temp_printer.timestamp.sec,
+            temp_printer.timestamp.day, temp_printer.timestamp.month, temp_printer.timestamp.year, temp_printer.timestamp.weekday,temp_printer.lat,temp_printer.lon);     
+    ql_fclose(fd_write); 
+    QL_SPI4_EXTNSFFS_LOG("close file");
+    ql_dev_feed_wdt();
+}
 
 QlOSStatus ql_spi4_ext_nor_sffs_demo_init(void)
 {	

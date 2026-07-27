@@ -7,7 +7,7 @@ set(target ql_app_mqtt)
 add_library(${target} STATIC)
 set_target_properties(${target} PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${out_app_lib_dir})
 target_compile_definitions(${target} PRIVATE OSI_LOG_TAG=LOG_TAG_QUEC)
-target_include_directories(${target} PUBLIC inc  ../LinkSDK/components/subdev ../i2c/inc)
+target_include_directories(${target} PUBLIC inc  ../LinkSDK/components/subdev ../i2c/inc ../spi4_ext_nor_sffs/inc)
 #target_link_libraries(${target} PRIVATE kernel driver ql_api_common)
 
 target_sources(${target} PRIVATE

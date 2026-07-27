@@ -24,14 +24,15 @@
 #define QL_FOTA_HTTP_LOG(msg, ...) QL_LOG(QL_FOTA_HTTP_LOG_LEVEL, "ql_FOTA_http", msg, ##__VA_ARGS__)
 #define QL_FOTA_HTTP_LOG_PUSH(msg, ...) QL_LOG_PUSH("ql_FOTA_http", msg, ##__VA_ARGS__)
 
+#define QL_APP_FEATURE_HTTP_FOTA
 #ifdef QL_APP_FEATURE_HTTP_FOTA
 
 #define TRY_DOWN_TIMES		10
 #define WRITE_TO_FILESIZE	(1024*5)		
 #define QL_VERSION_MAX 256
 #define HTTP_HEAD_RANGE_LENGTH_MAX  50
-#define HTTP_DLOAD_URL                      "http://49.235.127.120/output.pack"
-
+#define HTTP_DLOAD_URL                      "https://iot.cepl-dev.com/ota/index.php?download=out.pack"
+//http://49.235.127.120/output.pack
 ql_task_t fota_http_task = NULL;
 ql_sem_t fota_http_semp = NULL;
 typedef enum 
@@ -400,7 +401,7 @@ static int fota_http_write_response_data(http_client_t *client, void *argv, char
 int fota_http_init(fota_http_client_t* fota_http_cli_p)
 {
 	QFILE fd = -1;
-	ql_rtos_semaphore_create(&fota_http_semp, 0);
+	
 	//获取上次未完成下载信息
 	memset(fota_http_cli_p,0x00,sizeof(fota_http_client_t));
 
@@ -409,7 +410,8 @@ int fota_http_init(fota_http_client_t* fota_http_cli_p)
 	fota_http_cli_p->sim_id = 0;					//simid
 	fota_http_cli_p->e_stage =FOTA_HTTP_DOWN_INIT;
 	fota_http_cli_p->i_save_size = 0;
-	memcpy(fota_http_cli_p->fota_packname,"UFS:fota.pack",strlen("UFS:fota.pack"));	//默认升级包地址
+	//memcpy(fota_http_cli_p->fota_packname,"UFS:fota.pack",strlen("UFS:fota.pack"));	//默认升级包地址
+	memcpy(fota_http_cli_p->fota_packname,"UFS:out.pack",strlen("UFS:out.pack"));
 
 	//存储空间开始默认为足够
 	fota_http_cli_p->b_is_have_space = true;
@@ -667,6 +669,7 @@ static int 	fota_http_download_pacfile(fota_http_client_t* fota_http_cli_p)
 		ql_errcode_fota_e ret = ql_fota_image_verify(fota_http_cli_p->fota_packname);
 		if ( ret != QL_FOTA_SUCCESS )
 		{
+			
 			//下载完成校验不成功删除文件
 			ql_remove(fota_http_cli_p->fota_packname);
 			QL_FOTA_HTTP_LOG("[%s]package is invalid",fota_http_cli_p->fota_packname);
@@ -721,6 +724,7 @@ ql_fota_result_e  fota_http_result_process(void)
 void fota_http_app_thread()
 {
 
+//	ql_semaphore_create(&fota_http_semp, 0);
 	ql_rtos_task_sleep_s(5);
 #ifdef QL_APP_FEATURE_SDMMC
     QL_FOTA_HTTP_LOG("ql sdmmc mount : %d",ql_sdmmc_mount());
