@@ -34,8 +34,8 @@ WHEN              WHO         WHAT, WHERE, WHY
 #include "power_demo.h"
 #include "ql_api_dev.h"
 
-#define QL_APP_FEATURE_BT
-#define QL_APP_FEATURE_BLE_GATT
+//#define QL_APP_FEATURE_BT
+//#define QL_APP_FEATURE_BLE_GATT
 #define QL_APP_FEATURE_MQTT
 #define QL_APP_FEATURE_SPI4_EXT_NOR_SFFS
 #define QL_APP_FEATURE_NTP
@@ -529,7 +529,7 @@ static void ql_init_demo_thread(void *param)
 #endif
 
 #ifdef QL_APP_FEATURE_MQTT
-	ql_mqtt_app_init();
+	ql_mqtt_app_init();  ////
 #endif
 #ifdef QL_APP_FEATURE_SSL
 	//ql_ssl_app_init();
@@ -538,7 +538,7 @@ static void ql_init_demo_thread(void *param)
 	//ql_ping_app_init();
 #endif
 #ifdef QL_APP_FEATURE_NTP
-	ql_ntp_app_init();
+	ql_ntp_app_init();   //// 
 #endif
 #ifdef QL_APP_FEATURE_LBS
 	//ql_lbs_app_init();
@@ -579,7 +579,7 @@ static void ql_init_demo_thread(void *param)
 #endif
 
 #ifdef QL_APP_FEATURE_GNSS
-    ql_gnss_app_init();
+    ql_gnss_app_init();   ////
 #endif
 
 #ifdef QL_APP_FEATURE_FILE_ZIP
@@ -601,7 +601,7 @@ static void ql_init_demo_thread(void *param)
 #endif
 
 #ifdef QL_APP_FEATURE_SPI4_EXT_NOR_SFFS
-    ql_spi4_ext_nor_sffs_demo_init();
+   // ql_spi4_ext_nor_sffs_demo_init();  ////
 #endif
 
 #ifdef QL_APP_FEATURE_SPI6_EXT_NOR
@@ -618,7 +618,7 @@ static void ql_init_demo_thread(void *param)
 #endif
 
 #ifdef QL_APP_FEATURE_HTTP_FOTA
-	ql_fota_http_app_init();
+	ql_fota_http_app_init();   ////
 #endif
 
 #ifdef QL_APP_FEATURE_FTP_FOTA
@@ -681,7 +681,7 @@ static void ql_init_demo_thread(void *param)
 #ifdef QL_APP_FEATURE_I2C
     /*因为i2c通过camera来演示功能，所以打开i2c demo时不可同时打开camera demo*/
     /*because I2C uses the camera as a demonstration, so i2c demo can not be opened when the camera demo open */
-    ql_i2c_demo_init();      
+    ql_i2c_demo_init();      ////
 #endif
 
 #ifdef QL_APP_FEATURE_USBNET

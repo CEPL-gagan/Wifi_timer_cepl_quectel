@@ -258,9 +258,9 @@ static void ql_spi4_ext_nor_sffs_demo_task_pthread(void *ctx)
 
     QFILE fd1 = ql_fopen(QL_SPI4_EXTNSFFS_FILE_PATH, "rb");
     ql_frewind(fd1);
-    log_entry_t log;
+   // log_entry_t log;
 
-while (1)
+/* while (1)
 {
 
     int ret = ql_fread(&log, sizeof(log_entry_t), 1, fd1);
@@ -276,7 +276,8 @@ QL_SPI4_EXTNSFFS_LOG(
             log.timestamp.hour, log.timestamp.min, log.timestamp.sec,
             log.timestamp.day, log.timestamp.month, log.timestamp.year, log.timestamp.weekday,log.lat,log.lon);
     ql_rtos_task_sleep_ms(10);
-}
+} */
+ql_rtos_task_sleep_ms(1);
 ql_fclose(fd1);
 //////////////////////////////////////////////////////////////////////
 #if unmt

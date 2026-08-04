@@ -50,9 +50,9 @@ extern "C" {
 #define QL_CUR_SPI2_CS_FUNC                 QUEC_PIN_SPI2_FUNC
 #define QL_CUR_SPI2_CLK_PIN                 QUEC_PIN_SPI2_CLK
 #define QL_CUR_SPI2_CLK_FUNC                QUEC_PIN_SPI2_FUNC
-#define QL_CUR_SPI2_DO_PIN                  QUEC_PIN_SPI2_MOSI
+#define QL_CUR_SPI2_DO_PIN                  25
 #define QL_CUR_SPI2_DO_FUNC                 QUEC_PIN_SPI2_FUNC
-#define QL_CUR_SPI2_DI_PIN                  QUEC_PIN_SPI2_MISO
+#define QL_CUR_SPI2_DI_PIN                  24
 #define QL_CUR_SPI2_DI_FUNC                 QUEC_PIN_SPI2_FUNC
 
 #define QL_SPI_DMA_IRQ_SIZE 512         //QL_SPI_DMA_IRQ模式最多只有512个字节

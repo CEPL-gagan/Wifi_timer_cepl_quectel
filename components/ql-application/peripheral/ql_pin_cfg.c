@@ -28,7 +28,7 @@ WHEN              WHO         WHAT, WHERE, WHY
  * include files
  ===========================================================================*/
 #include "ql_pin_cfg.h"
-
+#define QL_APP_PROJECT_DEF_EC200U
 /*===========================================================================
  * GPIO Map
  ===========================================================================*/
@@ -53,11 +53,11 @@ const ql_pin_cfg_t ql_pin_cfg_map[] = /* pin initialize */
 /*SPI_1_CLK  */{  40 ,        0,              0,        GPIO_9,    GPIO_INPUT,       PULL_DOWN,        QUEC_PIN_NONE },
 /*SDIO2_DATA0*/{  132,        1,              5,        GPIO_9,    QUEC_PIN_NONE,    QUEC_PIN_NONE,    QUEC_PIN_NONE },
 /*SPI_1_CS   */{  37 ,        0,              0,        GPIO_10,   GPIO_INPUT,       PULL_DOWN,        QUEC_PIN_NONE },
-/*SDIO2_DATA1*/{  131,        1,              5,        GPIO_10,   QUEC_PIN_NONE,    QUEC_PIN_NONE,    QUEC_PIN_NONE },
+/*SDIO2_DATA1*/{  131,        5,              5,        GPIO_10,   GPIO_INPUT,    QUEC_PIN_NONE,    QUEC_PIN_NONE },
 /*SPI_1_MOSI */{  38 ,        0,              0,        GPIO_11,   GPIO_INPUT,       PULL_DOWN,        QUEC_PIN_NONE },
-/*SDIO2_DATA2*/{  130,        1,              5,        GPIO_11,   QUEC_PIN_NONE,    QUEC_PIN_NONE,    QUEC_PIN_NONE },
+/*SDIO2_DATA2*/{  130,        5,              5,        GPIO_11,   GPIO_INPUT,    QUEC_PIN_NONE,    QUEC_PIN_NONE },
 /*SPI_1_MISO */{  39 ,        0,              0,        GPIO_12,   GPIO_INPUT,       PULL_DOWN,        QUEC_PIN_NONE },
-/*SDIO2_DATA3*/{  129,        1,              5,        GPIO_12,   QUEC_PIN_NONE,    QUEC_PIN_NONE,    QUEC_PIN_NONE },
+/*SDIO2_DATA3*/{  129,        5,              5,        GPIO_12,   GPIO_INPUT,    QUEC_PIN_NONE,    QUEC_PIN_NONE },
 /*NET_STATUS */{  5  ,        0,              0,        GPIO_13,   GPIO_INPUT,       PULL_DOWN,        QUEC_PIN_NONE },// hardware pin name is NET_MODE
 /*I2C2_SCL   */{  141,        1,              0,        GPIO_14,   QUEC_PIN_NONE,    QUEC_PIN_NONE,    QUEC_PIN_NONE },
 /*I2C2_SDA   */{  142,        1,              0,        GPIO_15,   QUEC_PIN_NONE,    QUEC_PIN_NONE,    QUEC_PIN_NONE },

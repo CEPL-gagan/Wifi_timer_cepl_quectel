@@ -54,7 +54,9 @@ typedef struct
     ql_LvlMode      gpio_lvl;     //for output only
 } ql_gpio_cfg;
 
-
+#define PIN_SW1 (1<<5)
+#define PIN_SW2 (1<<9)
+#define PIN_SW3 (1<<10)
 /*===========================================================================
  * Functions declaration
  ===========================================================================*/

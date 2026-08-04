@@ -111,7 +111,7 @@ static quec_spi_nor_flash_info_s quec_spi_nor_flash_props[] =
 #ifndef DISABLE_W25Q32JW
 {
     // W25Q32JW
-    .mid = 0x1660ef,//iq's jedec 1.8v ic 
+    .mid = 0x1660ef,//iq's jedec 1.8v ic -steon
     .capacity = 0x400000,          // 32Mbit = 4MByte
     .mode = QUEC_NOR_FLASH_MODE_16BIT,
     .mount_start_addr = 0x0000000,

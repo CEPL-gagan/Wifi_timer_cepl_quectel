@@ -804,7 +804,9 @@ void mqtt_log_write_and_send(log_event_t event, uint8_t fault_code,
     e.res_pause     = settings ? settings->pause_time    : 0,
     e.res_monitor1  = settings ? settings->monitor_time1 : 0,
     e.res_monitor2  = settings ? settings->monitor_time2 : 0,
-	e.timestamp=rtc_get_date_time();
+	ql_rtos_mutex_lock(rtc_mutex, QL_WAIT_FOREVER);
+	e.timestamp=rtc_time_1s;//rtc_get_date_time();
+	ql_rtos_mutex_unlock(rtc_mutex);
 	e.lat=sender_lat;
 	e.lon=sender_lon;
 	write_log(&e);
