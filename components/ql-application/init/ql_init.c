@@ -412,8 +412,7 @@ static void ql_init_demo_thread(void *param)
           the secret key cannot be changed forever*/    
 #ifdef QL_APP_FEATURE_SECURE_BOOT
     //ql_dev_enable_secure_boot();
-#endif
-
+#endif    
     ql_gpio_app_init();
 #if 0
     ql_gpio_app_init();
@@ -529,7 +528,7 @@ static void ql_init_demo_thread(void *param)
 #endif
 
 #ifdef QL_APP_FEATURE_MQTT
-	ql_mqtt_app_init();  ////
+	//ql_mqtt_app_init();  ////
 #endif
 #ifdef QL_APP_FEATURE_SSL
 	//ql_ssl_app_init();
@@ -579,7 +578,7 @@ static void ql_init_demo_thread(void *param)
 #endif
 
 #ifdef QL_APP_FEATURE_GNSS
-    ql_gnss_app_init();   ////
+   // ql_gnss_app_init();   ////
 #endif
 
 #ifdef QL_APP_FEATURE_FILE_ZIP

@@ -401,7 +401,7 @@ static int fota_http_write_response_data(http_client_t *client, void *argv, char
 int fota_http_init(fota_http_client_t* fota_http_cli_p)
 {
 	QFILE fd = -1;
-	
+	ql_rtos_semaphore_create(&fota_http_semp, 0);
 	//获取上次未完成下载信息
 	memset(fota_http_cli_p,0x00,sizeof(fota_http_client_t));
 
@@ -724,8 +724,8 @@ ql_fota_result_e  fota_http_result_process(void)
 void fota_http_app_thread()
 {
 
-//	ql_semaphore_create(&fota_http_semp, 0);
-	ql_rtos_task_sleep_s(5);
+	//ql_rtos_semaphore_create(&fota_http_semp, 0);
+	ql_rtos_task_sleep_s(6);
 #ifdef QL_APP_FEATURE_SDMMC
     QL_FOTA_HTTP_LOG("ql sdmmc mount : %d",ql_sdmmc_mount());
 #endif

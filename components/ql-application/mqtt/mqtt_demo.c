@@ -105,7 +105,7 @@ prov_state_t prov_get_state(void) { return g_state; }
 struct mqtt_connect_client_info_t  client_info = {0};
 int is_user_onenet = 0;
 uint16_t sim_cid;
-char g_ble_name[32] = "tester";
+char g_ble_name[32] = "DEVICE_TEST";
 log_entry_t e;
 extern double sender_lat;
 extern double sender_lon;
@@ -1025,7 +1025,7 @@ static void mqtt_app_thread(void * arg)
 	uint8_t nSim = 0;
 	
 	ql_rtos_semaphore_create(&mqtt_semp, 0);
-	ql_rtos_task_sleep_s(10);
+	//ql_rtos_task_sleep_s(10);
 
 	QL_MQTT_LOG("========== mqtt demo start ==========");
 	QL_MQTT_LOG("wait for network register done");
@@ -1053,7 +1053,8 @@ static void mqtt_app_thread(void * arg)
 	QL_MQTT_LOG("===start data call====");
 	ret=ql_start_data_call(nSim, profile_idx, QL_PDP_TYPE_IP, "jionet", NULL, NULL, 0); //jionet
 	QL_MQTT_LOG("===data call result:%d", ret);
-	if(ret != 0){
+	if(ret != 0)
+	{
 		QL_MQTT_LOG("====data call failure!!!!=====");
 	}
 	memset(&info, 0x00, sizeof(ql_data_call_info_s));

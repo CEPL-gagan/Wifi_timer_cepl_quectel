@@ -89,7 +89,10 @@ ql_task_t i2c_task = NULL;
 uint16_t pcf_state = 0xFFFF;
 volatile uint16_t pcf_state_copied = 0xFFFF;
 rtc_time_t rtc_time_1s;
-
+static volatile uint8_t  g_val         = 0;  
+static volatile bool     g_label_mode  = true; 
+static volatile ssd_blink_t g_blink = SSD_BLINK_NONE;
+static volatile uint32_t    g_blink_tick = 0; // increments every 10ms mux call
 /*reserved*/
 #define SalveAddr_w_16bit       (0xff >> 1)
 #define SalveAddr_r_16bit       (0xff >> 1)
@@ -140,66 +143,91 @@ static const label_pair_t LABEL_TABLE[] = {
     [SSD_SETTING_E8] =  { PAT_E, PAT_8 },
     [SSD_SETTING_E9] =  { PAT_E, PAT_9 },
 };
+static const uint8_t SEG_NUM[10] = {
+    0x3F,
+    0x06,
+    0x5B,
+    0x4F,
+    0x66,
+    0x6D,
+    0x7D,
+    0x07,
+    0x7F,
+    0x6F, 
+};
 /*===========================================================================
  * Functions
  ===========================================================================*/
 void ssd_set_setting(ssd_setting_t setting)
 {
-    uint8_t vlf = LABEL_TABLE[setting].left;
-    uint8_t vrf = LABEL_TABLE[setting].right;
-    uint16_t value_right = 0xFFFF;
-    uint16_t value_left = 0xFFFF;
+    uint8_t vlf;
+    uint8_t vrf;
+    if(!g_label_mode)
+    {
+        vlf = SEG_NUM[g_val / 10];  
+        vrf = SEG_NUM[g_val % 10];
+    }
+    else
+    {
+        vlf = LABEL_TABLE[setting].left;
+        vrf = LABEL_TABLE[setting].right;
+    }
+
+    uint16_t value_right = 0;
+    uint16_t value_left = 0;
 
     // Switches HIGH
-    value_left &= ~(1 << 5);
-    value_left &= ~(1 << 9);
-    value_left &= ~(1 << 10);
+    value_left |= (1 << 5);
+    value_left |= (1 << 9);
+    value_left |= (1 << 10);
 
-    value_right &= ~(1 << 5);
-    value_right &= ~(1 << 9);
-    value_right &= ~(1 << 10);
+    value_right |= (1 << 5);
+    value_right |= (1 << 9);
+    value_right |= (1 << 10);
 
     // LEDs LOW (off if active-high, on if active-low depending on hardware)
     // P6,P7,P8 remain 0
         
-    value_left  &= ~(1 << 0);      // enable CC1 (LOW)
-    value_left  &= ~(1 << 15);
-    value_right &= ~(1 << 1);      //enable cc2            
-    value_right &= ~(1 << 15);
+    value_left |= (1 << 0);      // enable CC1 (LOW)
+    value_left |= (0 << 15);
+    value_right |= (0 << 1);      //enable cc2            
+    value_right |= (1 << 15);
 
-    if(vlf & (1 << 0)) value_left &= ~(1 << 14); 
-    else value_left |= (1 << 14); //a
-    if(vlf & (1 << 1)) value_left &= ~(1 << 13); //b
-    else value_left |= (1 << 13);
-    if(vlf & (1 << 2)) value_left &= ~(1 << 12); //c
-    else value_left |= (1 << 12);
-    if(vlf & (1 << 3)) value_left &= ~(1 << 4); //d
-    else value_left |= (1 << 4);
-    if(vlf & (1 << 4)) value_left &= ~(1 << 3); //e
-    else value_left |= (1 << 3);
-    if(vlf & (1 << 5)) value_left &= ~(1 << 1); //f
-    else value_left |= (1 << 1);
-    if(vlf & (1 << 6)) value_left &= ~(1 << 2); //g
-    else value_left |= (1 << 2);
-    if(vlf & (1 << 7)) value_left &= ~(1 << 11); //dp
-    else value_left |= (1 << 11);
+    
+    
+    if(vlf & (1 << 0)) value_left |= (1 << 14); //a
+    else value_left &= ~(1 << 14);
+    if(vlf & (1 << 1)) value_left |= (1 << 13); //b
+    else value_left &= ~(1 << 13);
+    if(vlf & (1 << 2)) value_left |= (1 << 12); //c
+    else value_left &= ~(1 << 12);
+    if(vlf & (1 << 3)) value_left |= (1 << 4); //d
+    else value_left &= ~(1 << 4);
+    if(vlf & (1 << 4)) value_left |= (1 << 3); //e
+    else value_left &= ~(1 << 3);
+    if(vlf & (1 << 5)) value_left |= (1 << 1); //f
+    else value_left &= ~(1 << 1);
+    if(vlf & (1 << 6)) value_left |= (1 << 2); //g
+    else value_left &= ~(1 << 2);
+    if(vlf & (1 << 7)) value_left |= (1 << 11); //dp
+    else value_left &= ~(1 << 11);
 
-    if(vrf & (1 << 0)) value_right &= ~(1 << 14); //a
-    else value_right |= (1 << 14);
-    if(vrf & (1 << 1)) value_right &= ~(1 << 13); //b
-    else value_right |= (1 << 13);
-    if(vrf & (1 << 2)) value_right &= ~(1 << 12); //c
-    else value_right |= (1 << 12);
-    if(vrf & (1 << 3)) value_right &= ~(1 << 4); //d
-    else value_right |= (1 << 4);
-    if(vrf & (1 << 4)) value_right &= ~(1 << 3); //e
-    else value_right |= (1 << 3);
-    if(vrf & (1 << 5)) value_right &= ~(1 << 1); //f
-    else value_right |= (1 << 1);
-    if(vrf & (1 << 6)) value_right &= ~(1 << 2); //g
-    else value_right |= (1 << 2);
-    if(vrf & (1 << 7)) value_right &= ~(1 << 11); //dp
-    else value_right |= (1 << 11);
+    if(vrf & (1 << 0)) value_right |= (1 << 14); //a
+    else value_right &= ~(1 << 14);
+    if(vrf & (1 << 1)) value_right |= (1 << 13); //b
+    else value_right &= ~(1 << 13);
+    if(vrf & (1 << 2)) value_right |= (1 << 12); //c
+    else value_right &= ~(1 << 12);
+    if(vrf & (1 << 3)) value_right |= (1 << 4); //d
+    else value_right &= ~(1 << 4);
+    if(vrf & (1 << 4)) value_right |= (1 << 3); //e
+    else value_right &= ~(1 << 3);
+    if(vrf & (1 << 5)) value_right |= (1 << 1); //f
+    else value_right &= ~(1 << 1);
+    if(vrf & (1 << 6)) value_right |= (1 << 2); //g
+    else value_right &= ~(1 << 2);
+    if(vrf & (1 << 7)) value_right |= (1 << 11); //dp
+    else value_right &= ~(1 << 11);
 
     value_left_updater=value_left;
     value_right_updater=value_right;
@@ -536,6 +564,20 @@ void PCF8575_Write(uint16_t value)
     } */
     pcf_state = value;
 }
+void ssd_set_blink(ssd_blink_t b)
+{
+    g_blink      = b;
+    g_blink_tick = 0;
+}
+void ssd_set_display_val(uint8_t val)
+{
+    if (val > 99) val = 99;
+    g_val = val;
+}
+void ssd_set_setting_mode(bool enable)
+{
+    g_label_mode = enable;//true->letter else number
+}
 void i2c_scan(void)
 {
     ql_errcode_i2c_e err;
@@ -619,13 +661,32 @@ while (1)
 
     if (event.id == 10)
     {
+        g_blink_tick++;
+        // 500ms on / 500ms off → period = 1000ms = 100 mux ticks
+        bool blink_visible = (g_blink_tick % 80) < 50;
         if (tog)
         { 
-            PCF8575_Write(value_left_updater);//0x7621
-        }
+            //PCF8575_Write(value_left_updater);//0x7621
+            if (g_blink == SSD_BLINK_LEFT && !blink_visible)
+            {
+                PCF8575_Write(value_left_updater & ~(1 << 0)); // turn off left display
+            }
+            else
+            {
+                PCF8575_Write(value_left_updater | (1 << 0)); // turn on left display
+            }
+         }
         else
         {
-            PCF8575_Write(value_right_updater);//0xF634
+            //PCF8575_Write(value_right_updater);//0xF634
+            if (g_blink == SSD_BLINK_RIGHT && !blink_visible)
+            {
+                PCF8575_Write(value_right_updater & ~(1 << 15)); // turn off right display
+            }
+            else
+            {
+                PCF8575_Write(value_right_updater | (1 << 15)); // turn on right display
+            }
         } 
 
         tog = !tog;
@@ -639,10 +700,10 @@ while (1)
     
         if(++rtc_count >= 100)   // 100 x 10ms = 1 sec
         {
-            rtc_count = 0;
-            ql_rtos_mutex_lock(rtc_mutex, QL_WAIT_FOREVER);
-            rtc_time_1s=rtc_get_date_time();
-            ql_rtos_mutex_unlock(rtc_mutex);
+                rtc_count = 0;
+                ql_rtos_mutex_lock(rtc_mutex, QL_WAIT_FOREVER);
+                rtc_time_1s=rtc_get_date_time();
+                ql_rtos_mutex_unlock(rtc_mutex);
         }
     }
 }

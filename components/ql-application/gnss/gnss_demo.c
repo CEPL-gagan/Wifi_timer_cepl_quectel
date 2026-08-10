@@ -71,22 +71,22 @@ static void ql_gnss_demo_thread(void *param)
 {
     
     QL_GNSSDEMO_LOG("gnss demo thread enter, param 0x%x", param);
-    ql_event_t event;
+    ql_event_t event;	
     int ret=0;
     static int total_bytes = 0;
 	static char buffer[2048]={0};
 	unsigned char nmea_buff[256];
 	char *start, *end;
     struct nmea_s *nmea = NULL;
-    unsigned char *recbuff=NULL;
+    unsigned char *recbuff=NULL;	
     ql_gnss_apflashdatarecv_e datarecv_status=0;
-    
+    	
     /* open GNSS */
     ret = ql_gnss_switch(GNSS_ENABLE);
     if(ret == QL_GNSS_ALREADY_OPEN)
     {
        QL_GNSSDEMO_LOG("GNSS demo already open");  
-    }
+    }	
     if( ret == QL_GNSS_NOT_SUPPORT_ERR)
     {
         goto exit;

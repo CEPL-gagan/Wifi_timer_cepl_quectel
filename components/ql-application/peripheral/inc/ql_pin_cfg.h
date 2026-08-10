@@ -157,12 +157,12 @@ extern "C" {
 #define PIN_ULS2                            QUEC_PIN_DNAME_AP_JTAG_TMS
 #define GPIO_ULS2_NUM                       GPIO_10
 
-#define  PIN_SW1                            29
+/* #define  PIN_SW1                            29
 #define GPIO_SW1_NUM                       GPIO_27
 #define  PIN_SW2                            30
 #define GPIO_SW2_NUM                       GPIO_26
 #define  PIN_SW3                            31
-#define GPIO_SW3_NUM                       GPIO_25
+#define GPIO_SW3_NUM                       GPIO_25 */
 
 
 

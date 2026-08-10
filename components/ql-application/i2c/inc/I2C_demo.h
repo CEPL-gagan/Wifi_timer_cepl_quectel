@@ -99,6 +99,7 @@ typedef enum {
     SSD_SETTING_E8,
     SSD_SETTING_E9,
 } ssd_setting_t;
+typedef enum { SSD_BLINK_NONE, SSD_BLINK_LEFT, SSD_BLINK_RIGHT } ssd_blink_t;
 
 
 /*===========================================================================
@@ -113,6 +114,9 @@ void ql_i2c_demo_init(void);
 uint16_t PCF8575_Read(void);
 void PCF8575_Write(uint16_t value);
 void ssd_set_setting(ssd_setting_t setting);
+void ssd_set_setting_mode(bool enable);
+void ssd_set_display_val(uint8_t val);
+void ssd_set_blink(ssd_blink_t b);
 #ifdef __cplusplus
     } /*"C" */
 #endif
